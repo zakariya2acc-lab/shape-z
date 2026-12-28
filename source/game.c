@@ -7,6 +7,7 @@ void gameInit(GameState *game)
 
     saveInit(&game->saves);
     factoryInit(&game->factory);
+    buildInit(&game->build);
 
     game->running = 0;
     game->paused = 0;
@@ -29,9 +30,11 @@ void gameStart(GameState *game, int slot)
 
     worldInit(&game->world, save->seed);
     factoryInit(&game->factory);
+    buildInit(&game->build);
 
     game->running = 1;
     game->paused = 0;
+    game->total_playtime = save->playtime;
 }
 
 void gamePause(GameState *game)
