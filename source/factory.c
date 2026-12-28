@@ -39,6 +39,7 @@ void factoryInit(Factory *factory)
         return;
 
     factory->building_count = 0;
+    factory->next_building_id = 1;
 }
 
 static int canPlaceIgnoring(
@@ -50,14 +51,17 @@ static int canPlaceIgnoring(
     int ignoredIndex
 )
 {
-    if (factory == 0 || type == BUILDING_NONE ||
-        type == BUILDING_DELETE)
+    if (factory == 0 ||
+        type <= BUILDING_NONE ||
+        type >= BUILDING_DELETE)
         return 0;
 
     if (rotation < 0 || rotation > 3)
         return 0;
 
-    int width, height;
+    int width;
+    int height;
+
     getBuildingSize(type, rotation, &width, &height);
 
     if (x < 0 || y < 0 ||
@@ -74,20 +78,22 @@ static int canPlaceIgnoring(
         if (i == ignoredIndex)
             continue;
 
-        const Building *b = &factory->buildings[i];
+        const Building *building = &factory->buildings[i];
 
-        int bw, bh;
+        int otherWidth;
+        int otherHeight;
+
         getBuildingSize(
-            (BuildingType)b->type,
-            b->rotation,
-            &bw,
-            &bh
+            (BuildingType)building->type,
+            building->rotation,
+            &otherWidth,
+            &otherHeight
         );
 
-        if (x < b->x + bw &&
-            x + width > b->x &&
-            y < b->y + bh &&
-            y + height > b->y)
+        if (x < building->x + otherWidth &&
+            x + width > building->x &&
+            y < building->y + otherHeight &&
+            y + height > building->y)
             return 0;
     }
 
@@ -103,7 +109,12 @@ int factoryCanPlace(
 )
 {
     return canPlaceIgnoring(
-        factory, type, x, y, rotation, -1
+        factory,
+        type,
+        x,
+        y,
+        rotation,
+        -1
     );
 }
 
@@ -115,20 +126,32 @@ int factoryPlace(
     int rotation
 )
 {
-    if (!factoryCanPlace(factory, type, x, y, rotation))
+    if (!factoryCanPlace(
+        factory,
+        type,
+        x,
+        y,
+        rotation))
         return 0;
 
-    Building *b =
+    if (factory->next_building_id > 65535)
+        return 0;
+
+    Building *building =
         &factory->buildings[factory->building_count];
 
-    b->type = type;
-    b->rotation = rotation;
-    b->active = 1;
-    b->id = factory->building_count + 1;
-    b->x = x;
-    b->y = y;
+    building->type = (unsigned char)type;
+    building->rotation = (unsigned char)rotation;
+    building->active = 1;
+
+    building->id =
+        (unsigned short)factory->next_building_id;
+
+    building->x = x;
+    building->y = y;
 
     factory->building_count++;
+    factory->next_building_id++;
 
     return 1;
 }
@@ -144,18 +167,22 @@ int factoryFindAt(
 
     for (int i = 0; i < factory->building_count; i++)
     {
-        const Building *b = &factory->buildings[i];
+        const Building *building = &factory->buildings[i];
 
-        int width, height;
+        int width;
+        int height;
+
         getBuildingSize(
-            (BuildingType)b->type,
-            b->rotation,
+            (BuildingType)building->type,
+            building->rotation,
             &width,
             &height
         );
 
-        if (x >= b->x && x < b->x + width &&
-            y >= b->y && y < b->y + height)
+        if (x >= building->x &&
+            x < building->x + width &&
+            y >= building->y &&
+            y < building->y + height)
             return i;
     }
 
@@ -200,19 +227,19 @@ int factoryMove(
     if (index < 0)
         return 0;
 
-    Building *b = &factory->buildings[index];
+    Building *building = &factory->buildings[index];
 
     if (!canPlaceIgnoring(
         factory,
-        (BuildingType)b->type,
+        (BuildingType)building->type,
         toX,
         toY,
-        b->rotation,
+        building->rotation,
         index))
         return 0;
 
-    b->x = toX;
-    b->y = toY;
+    building->x = toX;
+    building->y = toY;
 
     return 1;
 }
