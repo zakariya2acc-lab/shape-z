@@ -40,9 +40,15 @@ void moveInit(MoveState *move)
 
     move->original_x = 0;
     move->original_y = 0;
+
     move->target_x = 0;
     move->target_y = 0;
+
+    move->grab_offset_x = 0;
+    move->grab_offset_y = 0;
+
     move->building_index = -1;
+
     move->active = 0;
     move->preview_valid = 0;
 }
@@ -68,6 +74,9 @@ int moveBegin(
 
     move->original_x = building->x;
     move->original_y = building->y;
+
+    move->grab_offset_x = worldX - building->x;
+    move->grab_offset_y = worldY - building->y;
 
     move->target_x = building->x;
     move->target_y = building->y;
@@ -104,12 +113,15 @@ int moveUpdate(
         &height
     );
 
-    move->target_x = worldX;
-    move->target_y = worldY;
+    int targetX = worldX - move->grab_offset_x;
+    int targetY = worldY - move->grab_offset_y;
 
-    if (worldX < 0 || worldY < 0 ||
-        worldX + width > WORLD_WIDTH ||
-        worldY + height > WORLD_HEIGHT)
+    move->target_x = targetX;
+    move->target_y = targetY;
+
+    if (targetX < 0 || targetY < 0 ||
+        targetX + width > WORLD_WIDTH ||
+        targetY + height > WORLD_HEIGHT)
     {
         move->preview_valid = 0;
         return 0;
@@ -133,10 +145,10 @@ int moveUpdate(
             &otherHeight
         );
 
-        if (worldX < other->x + otherWidth &&
-            worldX + width > other->x &&
-            worldY < other->y + otherHeight &&
-            worldY + height > other->y)
+        if (targetX < other->x + otherWidth &&
+            targetX + width > other->x &&
+            targetY < other->y + otherHeight &&
+            targetY + height > other->y)
         {
             move->preview_valid = 0;
             return 0;
