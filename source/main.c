@@ -374,7 +374,7 @@ int main(void)
                 }
                 else if (pause_selection == 1)
                 {
-                    // الحفظ الدائم سيضاف لاحقاً.
+                    // Persistent save will be implemented later.
                 }
                 else if (pause_selection == 2)
                 {
