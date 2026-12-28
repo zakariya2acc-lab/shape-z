@@ -1,8 +1,10 @@
+
 #include <nds.h>
 #include <stdio.h>
 
 #include "game.h"
 #include "input.h"
+#include "render.h"
 
 static PrintConsole topConsole;
 static PrintConsole bottomConsole;
@@ -83,9 +85,8 @@ static void drawTop(void)
         }
 
         printf("\n UP/DOWN: Choose");
-        printf("\n A: Select tool");
         printf("\n X: Rotate");
-        printf("\n B: Cancel tool");
+        printf("\n B: Cancel");
         printf("\n L/R: Zoom");
         printf("\n START: Pause");
     }
@@ -143,30 +144,16 @@ static void drawBottom(void)
             printf("   Position: %s\n",
                 game.move.preview_valid
                     ? "VALID" : "INVALID");
-
-            printf("\n   Release stylus to place");
-            printf("\n   B: Cancel movement");
         }
         else if (game.build.active)
         {
             printf("   Selected: %s\n",
                 tool_names[selected_tool]);
 
-            if (game.build.selected_type == BUILDING_DELETE)
-            {
-                printf("\n   Tap a building to delete");
-            }
-            else
-            {
-                printf("   Rotation: %d\n",
-                    game.build.rotation);
+            printf("   Rotation: %d\n",
+                game.build.rotation);
 
-                printf("   Preview: %s\n",
-                    game.build.preview_valid
-                        ? "VALID" : "INVALID");
-
-                printf("\n   Tap to place machine");
-            }
+            printf("   Tap to place machine");
         }
         else
         {
@@ -195,19 +182,25 @@ int main(void)
 {
     defaultExceptionHandler();
 
-    videoSetMode(MODE_0_2D);
-    videoSetModeSub(MODE_0_2D);
+    /* Initialize bitmap graphics. */
+    renderInit();
 
-    vramSetBankA(VRAM_A_MAIN_BG);
-    vramSetBankC(VRAM_C_SUB_BG);
+    /* Text consoles use BG0 above the bitmap background. */
+    consoleInit(
+        &topConsole,
+        0,
+        BgType_Text4bpp,
+        BgSize_T_256x256,
+        31, 0, true, true
+    );
 
-    consoleInit(&topConsole, 3,
-        BgType_Text4bpp, BgSize_T_256x256,
-        31, 0, true, true);
-
-    consoleInit(&bottomConsole, 3,
-        BgType_Text4bpp, BgSize_T_256x256,
-        31, 0, false, true);
+    consoleInit(
+        &bottomConsole,
+        0,
+        BgType_Text4bpp,
+        BgSize_T_256x256,
+        31, 0, false, true
+    );
 
     gameInit(&game);
     inputInit();
@@ -215,10 +208,10 @@ int main(void)
     while (1)
     {
         swiWaitForVBlank();
+
         inputUpdate(&input);
 
         int pressed = input.pressed;
-        int held = input.held;
 
         if (screen_state == 0)
         {
@@ -452,7 +445,7 @@ int main(void)
                 }
                 else if (pause_selection == 1)
                 {
-                    // Persistent saving will be added later.
+                    /* Persistent saving will be added later. */
                 }
                 else if (pause_selection == 2)
                 {
@@ -462,6 +455,11 @@ int main(void)
             }
         }
 
+        /* Draw bitmap backgrounds first. */
+        renderFactory(&game);
+        renderControls(&game);
+
+        /* Draw text overlays. */
         drawTop();
         drawBottom();
     }
