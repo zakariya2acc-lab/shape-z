@@ -1,4 +1,5 @@
 #include "shape_paint.h"
+#include "shape_color.h"
 
 int shapePaint(
     const ShapeData *input,
