@@ -120,41 +120,58 @@ static void drawBottom(void)
         printf("   Buildings: %u\n\n",
             game.factory.building_count);
 
-        if (game.build.active)
+        if (game.move.active)
+        {
+            printf("   MOVING BUILDING\n");
+            printf("   Destination: %d, %d\n",
+                game.move.target_x,
+                game.move.target_y);
+
+            printf("   Position: %s\n",
+                game.move.preview_valid
+                    ? "VALID" : "INVALID");
+
+            printf("\n   Release stylus to place");
+            printf("\n   B: Cancel movement");
+        }
+        else if (game.build.active)
         {
             printf("   Selected: %s\n",
                 tool_names[selected_tool]);
 
-            if (game.build.selected_type != BUILDING_DELETE)
+            if (game.build.selected_type == BUILDING_DELETE)
+            {
+                printf("\n   Tap a building to delete");
+            }
+            else
             {
                 printf("   Rotation: %d\n",
                     game.build.rotation);
 
                 printf("   Preview: %s\n",
-                    game.build.preview_valid ? "VALID" : "INVALID");
+                    game.build.preview_valid
+                        ? "VALID" : "INVALID");
 
                 printf("\n   Tap to place machine");
-            }
-            else
-            {
-                printf("\n   Tap a building to delete");
             }
         }
         else
         {
-            printf("   Choose a tool above.");
-        }
-
-        if (input.touching)
-        {
-            printf("\n\n   Touch: %d, %d",
-                input.touch_x, input.touch_y);
+            printf("   Tap a building to move it.");
+            printf("\n   Or choose a tool above.");
         }
     }
     else if (screen_state == 3)
     {
         printf("\n\n       GAME PAUSED\n\n");
         printf("   Your factory is preserved.");
+    }
+
+    if (screen_state == 2 && input.touching)
+    {
+        printf("\n\n   Touch: %d, %d",
+            input.touch_x,
+            input.touch_y);
     }
 }
 
@@ -210,48 +227,110 @@ int main(void)
         }
         else if (screen_state == 2)
         {
-            if (pressed & KEY_UP)
-                selected_tool =
-                    (selected_tool + TOOL_COUNT - 1) % TOOL_COUNT;
-
-            if (pressed & KEY_DOWN)
-                selected_tool =
-                    (selected_tool + 1) % TOOL_COUNT;
-
-            if (pressed & KEY_A)
-            {
-                if (tools[selected_tool] == BUILDING_DELETE)
-                    buildSelect(&game.build, BUILDING_DELETE);
-                else
-                    buildSelect(&game.build, tools[selected_tool]);
-            }
-
-            if (pressed & KEY_X)
-                buildRotate(&game.build);
-
-            if (pressed & KEY_B)
-                buildCancel(&game.build);
-
             if (pressed & KEY_START)
             {
+                moveCancel(&game.move);
                 gamePause(&game);
                 pause_selection = 0;
                 screen_state = 3;
             }
 
-            if (game.build.active && input.touch_pressed)
+            if (pressed & KEY_B)
             {
-                WorldPosition position;
+                if (game.move.active)
+                    moveCancel(&game.move);
+                else
+                    buildCancel(&game.build);
+            }
 
-                if (worldScreenToCell(
-                    &game.world,
-                    input.touch_x,
-                    input.touch_y,
-                    &position))
+            if (!game.move.active && !game.build.active)
+            {
+                if (pressed & KEY_UP)
+                    selected_tool =
+                        (selected_tool + TOOL_COUNT - 1) % TOOL_COUNT;
+
+                if (pressed & KEY_DOWN)
+                    selected_tool =
+                        (selected_tool + 1) % TOOL_COUNT;
+
+                if (pressed & KEY_A)
+                    buildSelect(&game.build, tools[selected_tool]);
+            }
+
+            if (game.build.active)
+            {
+                if (pressed & KEY_X)
+                    buildRotate(&game.build);
+
+                if (input.touch_pressed)
                 {
-                    if (game.build.selected_type == BUILDING_DELETE)
+                    WorldPosition position;
+
+                    if (worldScreenToCell(
+                        &game.world,
+                        input.touch_x,
+                        input.touch_y,
+                        &position))
                     {
-                        factoryDeleteAt(
+                        if (game.build.selected_type == BUILDING_DELETE)
+                        {
+                            factoryDeleteAt(
+                                &game.factory,
+                                position.x,
+                                position.y
+                            );
+                        }
+                        else
+                        {
+                            buildUpdatePreview(
+                                &game.build,
+                                &game.world,
+                                &game.factory,
+                                input.touch_x,
+                                input.touch_y
+                            );
+
+                            buildCommit(
+                                &game.build,
+                                &game.factory
+                            );
+                        }
+                    }
+                }
+            }
+            else
+            {
+                if (input.touch_pressed)
+                {
+                    WorldPosition position;
+
+                    if (worldScreenToCell(
+                        &game.world,
+                        input.touch_x,
+                        input.touch_y,
+                        &position))
+                    {
+                        moveBegin(
+                            &game.move,
+                            &game.factory,
+                            position.x,
+                            position.y
+                        );
+                    }
+                }
+
+                if (input.touching && game.move.active)
+                {
+                    WorldPosition position;
+
+                    if (worldScreenToCell(
+                        &game.world,
+                        input.touch_x,
+                        input.touch_y,
+                        &position))
+                    {
+                        moveUpdate(
+                            &game.move,
                             &game.factory,
                             position.x,
                             position.y
@@ -259,16 +338,16 @@ int main(void)
                     }
                     else
                     {
-                        buildUpdatePreview(
-                            &game.build,
-                            &game.world,
-                            &game.factory,
-                            input.touch_x,
-                            input.touch_y
-                        );
-
-                        buildCommit(&game.build, &game.factory);
+                        game.move.preview_valid = 0;
                     }
+                }
+
+                if (input.touch_released && game.move.active)
+                {
+                    if (game.move.preview_valid)
+                        moveCommit(&game.move, &game.factory);
+                    else
+                        moveCancel(&game.move);
                 }
             }
         }
