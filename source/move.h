@@ -11,6 +11,9 @@ typedef struct {
     int target_x;
     int target_y;
 
+    int grab_offset_x;
+    int grab_offset_y;
+
     int building_index;
 
     unsigned char active;
