@@ -1,5 +1,22 @@
 #include "move.h"
 
+static int findBuildingById(
+    const Factory *factory,
+    unsigned short id
+)
+{
+    if (factory == 0 || id == 0)
+        return -1;
+
+    for (int i = 0; i < factory->building_count; i++)
+    {
+        if (factory->buildings[i].id == id)
+            return i;
+    }
+
+    return -1;
+}
+
 void moveInit(MoveState *move)
 {
     if (move == 0)
@@ -15,6 +32,7 @@ void moveInit(MoveState *move)
     move->grab_offset_y = 0;
 
     move->building_index = -1;
+    move->building_id = 0;
 
     move->active = 0;
     move->preview_valid = 0;
@@ -30,14 +48,20 @@ int moveBegin(
     if (move == 0 || factory == 0)
         return 0;
 
-    int index = factoryFindAt(factory, worldX, worldY);
+    int index = factoryFindAt(
+        factory,
+        worldX,
+        worldY
+    );
 
     if (index < 0)
         return 0;
 
-    const Building *building = &factory->buildings[index];
+    const Building *building =
+        &factory->buildings[index];
 
     move->building_index = index;
+    move->building_id = building->id;
 
     move->original_x = building->x;
     move->original_y = building->y;
@@ -64,12 +88,28 @@ int moveUpdate(
     if (move == 0 || factory == 0 || !move->active)
         return 0;
 
-    int index = move->building_index;
+    int index = findBuildingById(
+        factory,
+        move->building_id
+    );
 
-    if (index < 0 || index >= factory->building_count)
+    if (index < 0)
+    {
+        moveCancel(move);
         return 0;
+    }
 
-    const Building *building = &factory->buildings[index];
+    move->building_index = index;
+
+    const Building *building =
+        &factory->buildings[index];
+
+    if (building->x != move->original_x ||
+        building->y != move->original_y)
+    {
+        moveCancel(move);
+        return 0;
+    }
 
     int width;
     int height;
@@ -102,7 +142,8 @@ int moveUpdate(
         if (i == index)
             continue;
 
-        const Building *other = &factory->buildings[i];
+        const Building *other =
+            &factory->buildings[i];
 
         int otherWidth;
         int otherHeight;
@@ -127,11 +168,34 @@ int moveUpdate(
     return 1;
 }
 
-int moveCommit(MoveState *move, Factory *factory)
+int moveCommit(
+    MoveState *move,
+    Factory *factory
+)
 {
     if (move == 0 || factory == 0 ||
         !move->active || !move->preview_valid)
         return 0;
+
+    int index = findBuildingById(
+        factory,
+        move->building_id
+    );
+
+    if (index < 0)
+    {
+        moveCancel(move);
+        return 0;
+    }
+
+    Building *building = &factory->buildings[index];
+
+    if (building->x != move->original_x ||
+        building->y != move->original_y)
+    {
+        moveCancel(move);
+        return 0;
+    }
 
     int result = factoryMove(
         factory,
@@ -154,4 +218,5 @@ void moveCancel(MoveState *move)
     move->active = 0;
     move->preview_valid = 0;
     move->building_index = -1;
+    move->building_id = 0;
 }
