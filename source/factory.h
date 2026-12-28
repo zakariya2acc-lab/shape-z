@@ -37,7 +37,8 @@ int factoryCanPlace(
     const Factory *factory,
     BuildingType type,
     int x,
-    int y
+    int y,
+    int rotation
 );
 int factoryPlace(
     Factory *factory,
