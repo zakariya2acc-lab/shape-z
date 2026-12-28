@@ -1,0 +1,30 @@
+
+name: Build Shapez DSi
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Build with BlocksDS
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/work" \
+            -w /work \
+            --entrypoint bash \
+            skylyrac/blocksds:slim-latest \
+            -lc "make"
+
+      - name: Upload NDS game
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shapez-DSi
+          path: shapez-dsi.nds
+          if-no-files-found: error
