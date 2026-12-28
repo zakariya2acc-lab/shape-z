@@ -1,0 +1,16 @@
+# Build output
+/build/
+/*.nds
+/*.dsi
+/*.elf
+/*.map
+/*.gba
+
+# Temporary files
+*.o
+*.d
+*.tmp
+
+# Editor files
+.DS_Store
+Thumbs.db
