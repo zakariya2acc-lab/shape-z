@@ -1,19 +1,20 @@
 #include <nds.h>
 #include <stdio.h>
+#include "game.h"
 
 static PrintConsole topConsole;
 static PrintConsole bottomConsole;
 
+static GameState game;
 static int screen_state = 0;
 static int selected_slot = 0;
 
-static void draw_top_screen(void)
+static void drawTop(void)
 {
     consoleSelect(&topConsole);
     consoleClear();
 
-    printf("\n\n");
-    printf("       SHAPEZ DSi\n");
+    printf("\n\n       SHAPEZ DSi\n");
     printf("    ----------------\n\n");
 
     if (screen_state == 0)
@@ -27,60 +28,52 @@ static void draw_top_screen(void)
 
         for (int i = 0; i < 3; i++)
         {
-            printf("       %c Slot %d\n",
-                   selected_slot == i ? '>' : ' ',
-                   i + 1);
+            printf("       %c Slot %d %s\n",
+                selected_slot == i ? '>' : ' ',
+                i + 1,
+                saveSlotExists(&game.saves, i)
+                    ? "[USED]" : "[EMPTY]");
         }
 
-        printf("\n");
-        printf("   UP/DOWN: Select\n");
-        printf("   A: Open Slot\n");
-        printf("   B: Back\n");
+        printf("\n UP/DOWN: Select");
+        printf("\n A: Open");
+        printf("\n B: Back");
     }
     else
     {
-        printf("       FACTORY\n\n");
-        printf("   Save Slot: %d\n", selected_slot + 1);
-        printf("\n");
-        printf("   START: Pause Menu\n");
-        printf("   B: Back to Slots\n");
+        printf("        FACTORY\n\n");
+        printf("    SAVE SLOT %d\n", selected_slot + 1);
+        printf("\n START: Pause");
+        printf("\n B: Back");
     }
 }
 
-static void draw_bottom_screen(void)
+static void drawBottom(void)
 {
     consoleSelect(&bottomConsole);
     consoleClear();
 
     if (screen_state == 0)
     {
-        printf("\n\n");
-        printf("     WELCOME TO\n");
-        printf("\n");
-        printf("       SHAPEZ\n");
-        printf("\n\n");
-        printf("  Build your own factory!\n");
+        printf("\n\n      WELCOME TO\n\n");
+        printf("       SHAPEZ DSi\n\n");
+        printf("  Build your own factory!");
     }
     else if (screen_state == 1)
     {
-        printf("\n\n");
-        printf("      SAVE SYSTEM\n\n");
-        printf("   Three independent slots.\n\n");
-        printf("   Select a slot on the\n");
-        printf("   upper screen.");
+        printf("\n\n      SAVE SYSTEM\n\n");
+        printf("   Three independent slots.");
     }
     else
     {
-        printf("\n\n");
-        printf("       FACTORY MAP\n\n");
+        printf("\n\n      FACTORY MAP\n\n");
         printf("   +------------------+\n");
+        printf("   |                  |\n");
         printf("   |                  |\n");
         printf("   |    FACTORY       |\n");
         printf("   |                  |\n");
         printf("   |                  |\n");
-        printf("   +------------------+\n\n");
-        printf("   Touch: %s\n",
-               keysHeld() & KEY_TOUCH ? "Pressed" : "Waiting");
+        printf("   +------------------+\n");
     }
 }
 
@@ -94,27 +87,15 @@ int main(void)
     vramSetBankA(VRAM_A_MAIN_BG);
     vramSetBankC(VRAM_C_SUB_BG);
 
-    consoleInit(
-        &topConsole,
-        3,
-        BgType_Text4bpp,
-        BgSize_T_256x256,
-        31,
-        0,
-        true,
-        true
-    );
+    consoleInit(&topConsole, 3,
+        BgType_Text4bpp, BgSize_T_256x256,
+        31, 0, true, true);
 
-    consoleInit(
-        &bottomConsole,
-        3,
-        BgType_Text4bpp,
-        BgSize_T_256x256,
-        31,
-        0,
-        false,
-        true
-    );
+    consoleInit(&bottomConsole, 3,
+        BgType_Text4bpp, BgSize_T_256x256,
+        31, 0, false, true);
+
+    gameInit(&game);
 
     while (1)
     {
@@ -137,7 +118,10 @@ int main(void)
                 selected_slot = (selected_slot + 1) % 3;
 
             if (pressed & KEY_A)
+            {
+                gameStart(&game, selected_slot);
                 screen_state = 2;
+            }
 
             if (pressed & KEY_B)
                 screen_state = 0;
@@ -148,11 +132,14 @@ int main(void)
                 screen_state = 1;
 
             if (pressed & KEY_START)
+            {
+                gamePause(&game);
                 screen_state = 1;
+            }
         }
 
-        draw_top_screen();
-        draw_bottom_screen();
+        drawTop();
+        drawBottom();
     }
 
     return 0;
