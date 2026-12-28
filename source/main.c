@@ -24,13 +24,15 @@ static const BuildingType tools[] = {
     BUILDING_MIXER,
     BUILDING_STACKER,
     BUILDING_BALANCER,
-    BUILDING_TRASH
+    BUILDING_TRASH,
+    BUILDING_DELETE
 };
 
 static const char *tool_names[] = {
     "Extractor", "Belt", "Cutter",
     "Rotater", "Painter", "Mixer",
-    "Stacker", "Balancer", "Trash"
+    "Stacker", "Balancer", "Trash",
+    "Delete"
 };
 
 #define TOOL_COUNT (sizeof(tools) / sizeof(tools[0]))
@@ -86,14 +88,9 @@ static void drawTop(void)
     {
         printf("\n       PAUSE MENU\n\n");
 
-        printf(" %c Resume\n",
-            pause_selection == 0 ? '>' : ' ');
-
-        printf(" %c Save Game\n",
-            pause_selection == 1 ? '>' : ' ');
-
-        printf(" %c Main Menu\n",
-            pause_selection == 2 ? '>' : ' ');
+        printf(" %c Resume\n", pause_selection == 0 ? '>' : ' ');
+        printf(" %c Save Game\n", pause_selection == 1 ? '>' : ' ');
+        printf(" %c Main Menu\n", pause_selection == 2 ? '>' : ' ');
 
         printf("\n UP/DOWN: Select");
         printf("\n A: Confirm");
@@ -120,23 +117,28 @@ static void drawBottom(void)
     else if (screen_state == 2)
     {
         printf("\n\n       FACTORY MAP\n\n");
-
         printf("   Buildings: %u\n\n",
             game.factory.building_count);
 
         if (game.build.active)
         {
-            printf("   Selected: %d\n",
-                game.build.selected_type);
+            printf("   Selected: %s\n",
+                tool_names[selected_tool]);
 
-            printf("   Rotation: %d\n",
-                game.build.rotation);
+            if (game.build.selected_type != BUILDING_DELETE)
+            {
+                printf("   Rotation: %d\n",
+                    game.build.rotation);
 
-            printf("   Preview: %s\n",
-                game.build.preview_valid
-                    ? "VALID" : "INVALID");
+                printf("   Preview: %s\n",
+                    game.build.preview_valid ? "VALID" : "INVALID");
 
-            printf("\n   Tap to place machine");
+                printf("\n   Tap to place machine");
+            }
+            else
+            {
+                printf("\n   Tap a building to delete");
+            }
         }
         else
         {
@@ -217,7 +219,12 @@ int main(void)
                     (selected_tool + 1) % TOOL_COUNT;
 
             if (pressed & KEY_A)
-                buildSelect(&game.build, tools[selected_tool]);
+            {
+                if (tools[selected_tool] == BUILDING_DELETE)
+                    buildSelect(&game.build, BUILDING_DELETE);
+                else
+                    buildSelect(&game.build, tools[selected_tool]);
+            }
 
             if (pressed & KEY_X)
                 buildRotate(&game.build);
@@ -232,20 +239,37 @@ int main(void)
                 screen_state = 3;
             }
 
-            if (input.touching && game.build.active)
+            if (game.build.active && input.touch_pressed)
             {
-                buildUpdatePreview(
-                    &game.build,
-                    &game.world,
-                    &game.factory,
-                    input.touch_x,
-                    input.touch_y
-                );
-            }
+                WorldPosition position;
 
-            if (input.touch_pressed && game.build.active)
-            {
-                buildCommit(&game.build, &game.factory);
+                if (worldScreenToCell(
+                    &game.world,
+                    input.touch_x,
+                    input.touch_y,
+                    &position))
+                {
+                    if (game.build.selected_type == BUILDING_DELETE)
+                    {
+                        factoryDeleteAt(
+                            &game.factory,
+                            position.x,
+                            position.y
+                        );
+                    }
+                    else
+                    {
+                        buildUpdatePreview(
+                            &game.build,
+                            &game.world,
+                            &game.factory,
+                            input.touch_x,
+                            input.touch_y
+                        );
+
+                        buildCommit(&game.build, &game.factory);
+                    }
+                }
             }
         }
         else if (screen_state == 3)
@@ -271,7 +295,7 @@ int main(void)
                 }
                 else if (pause_selection == 1)
                 {
-                    // الحفظ الدائم سننفذه لاحقاً.
+                    // الحفظ الدائم سيضاف لاحقاً.
                 }
                 else if (pause_selection == 2)
                 {
