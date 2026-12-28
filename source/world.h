@@ -13,6 +13,9 @@
 #define SCREEN_WIDTH 256
 #define SCREEN_HEIGHT 192
 
+#define MIN_ZOOM 1
+#define MAX_ZOOM 3
+
 typedef struct {
     int x;
     int y;
@@ -31,6 +34,17 @@ int worldScreenToCell(
     int screenX,
     int screenY,
     WorldPosition *position
+);
+
+void worldMoveCamera(
+    WorldState *world,
+    int dx,
+    int dy
+);
+
+void worldSetZoom(
+    WorldState *world,
+    int zoom
 );
 
 #endif
