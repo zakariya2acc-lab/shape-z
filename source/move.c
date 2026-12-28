@@ -1,38 +1,5 @@
 #include "move.h"
 
-static void getSize(
-    BuildingType type,
-    int rotation,
-    int *width,
-    int *height
-)
-{
-    *width = 1;
-    *height = 1;
-
-    switch (type)
-    {
-        case BUILDING_CUTTER:
-        case BUILDING_PAINTER:
-        case BUILDING_MIXER:
-        case BUILDING_STACKER:
-        case BUILDING_BALANCER:
-            *width = 2;
-            *height = 1;
-            break;
-
-        default:
-            break;
-    }
-
-    if (rotation & 1)
-    {
-        int temp = *width;
-        *width = *height;
-        *height = temp;
-    }
-}
-
 void moveInit(MoveState *move)
 {
     if (move == 0)
@@ -104,9 +71,10 @@ int moveUpdate(
 
     const Building *building = &factory->buildings[index];
 
-    int width, height;
+    int width;
+    int height;
 
-    getSize(
+    factoryGetBuildingSize(
         (BuildingType)building->type,
         building->rotation,
         &width,
@@ -136,9 +104,10 @@ int moveUpdate(
 
         const Building *other = &factory->buildings[i];
 
-        int otherWidth, otherHeight;
+        int otherWidth;
+        int otherHeight;
 
-        getSize(
+        factoryGetBuildingSize(
             (BuildingType)other->type,
             other->rotation,
             &otherWidth,
