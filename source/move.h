@@ -15,6 +15,7 @@ typedef struct {
     int grab_offset_y;
 
     int building_index;
+    unsigned short building_id;
 
     unsigned char active;
     unsigned char preview_valid;
