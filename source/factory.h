@@ -15,7 +15,8 @@ typedef enum {
     BUILDING_MIXER,
     BUILDING_STACKER,
     BUILDING_BALANCER,
-    BUILDING_TRASH
+    BUILDING_TRASH,
+    BUILDING_DELETE
 } BuildingType;
 
 typedef struct {
@@ -33,6 +34,7 @@ typedef struct {
 } Factory;
 
 void factoryInit(Factory *factory);
+
 int factoryCanPlace(
     const Factory *factory,
     BuildingType type,
@@ -40,12 +42,25 @@ int factoryCanPlace(
     int y,
     int rotation
 );
+
 int factoryPlace(
     Factory *factory,
     BuildingType type,
     int x,
     int y,
     int rotation
+);
+
+int factoryFindAt(
+    const Factory *factory,
+    int x,
+    int y
+);
+
+int factoryDeleteAt(
+    Factory *factory,
+    int x,
+    int y
 );
 
 #endif
