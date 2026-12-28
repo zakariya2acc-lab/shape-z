@@ -7,7 +7,6 @@
 #include "render.h"
 
 static PrintConsole topConsole;
-static PrintConsole bottomConsole;
 
 static GameState game;
 static InputState input;
@@ -104,102 +103,18 @@ static void drawTop(void)
     }
 }
 
-static void drawBottom(void)
-{
-    consoleSelect(&bottomConsole);
-    consoleClear();
-
-    if (screen_state == 0)
-    {
-        printf("\n\n      WELCOME TO\n\n");
-        printf("       SHAPEZ DSi\n\n");
-        printf("  Build your own factory!");
-    }
-    else if (screen_state == 1)
-    {
-        printf("\n\n      SAVE SYSTEM\n\n");
-        printf("   Three independent slots.");
-    }
-    else if (screen_state == 2)
-    {
-        printf("\n\n       FACTORY MAP\n\n");
-
-        printf("   Buildings: %u\n",
-            game.factory.building_count);
-
-        printf("   Camera: %d, %d\n",
-            game.world.camera.x,
-            game.world.camera.y);
-
-        printf("   Zoom: %d\n\n",
-            game.world.zoom);
-
-        if (game.move.active)
-        {
-            printf("   MOVING BUILDING\n");
-            printf("   Destination: %d, %d\n",
-                game.move.target_x,
-                game.move.target_y);
-
-            printf("   Position: %s\n",
-                game.move.preview_valid
-                    ? "VALID" : "INVALID");
-        }
-        else if (game.build.active)
-        {
-            printf("   Selected: %s\n",
-                tool_names[selected_tool]);
-
-            printf("   Rotation: %d\n",
-                game.build.rotation);
-
-            printf("   Tap to place machine");
-        }
-        else
-        {
-            printf("   Tap building to move.");
-            printf("\n   Drag empty space to pan.");
-        }
-
-        if (camera_dragging)
-            printf("\n   MOVING CAMERA");
-    }
-    else if (screen_state == 3)
-    {
-        printf("\n\n       GAME PAUSED\n\n");
-        printf("   Your factory is preserved.");
-    }
-
-    if (screen_state == 2 && input.touching)
-    {
-        printf("\n\n   Touch: %d, %d",
-            input.touch_x,
-            input.touch_y);
-    }
-}
-
 int main(void)
 {
     defaultExceptionHandler();
 
-    /* Initialize bitmap graphics. */
     renderInit();
 
-    /* Text consoles use BG0 above the bitmap background. */
     consoleInit(
         &topConsole,
         0,
         BgType_Text4bpp,
         BgSize_T_256x256,
         31, 0, true, true
-    );
-
-    consoleInit(
-        &bottomConsole,
-        0,
-        BgType_Text4bpp,
-        BgSize_T_256x256,
-        31, 0, false, true
     );
 
     gameInit(&game);
@@ -336,22 +251,20 @@ int main(void)
 
                     camera_dragging = 0;
 
-                    if (worldScreenToCell(
+                    if (!worldScreenToCell(
                         &game.world,
                         input.touch_x,
                         input.touch_y,
-                        &position))
-                    {
-                        if (!moveBegin(
+                        &position) ||
+                        !moveBegin(
                             &game.move,
                             &game.factory,
                             position.x,
                             position.y))
-                        {
-                            camera_dragging = 1;
-                            last_touch_x = input.touch_x;
-                            last_touch_y = input.touch_y;
-                        }
+                    {
+                        camera_dragging = 1;
+                        last_touch_x = input.touch_x;
+                        last_touch_y = input.touch_y;
                     }
                 }
 
@@ -445,7 +358,7 @@ int main(void)
                 }
                 else if (pause_selection == 1)
                 {
-                    /* Persistent saving will be added later. */
+                    /* Saving will be implemented later. */
                 }
                 else if (pause_selection == 2)
                 {
@@ -455,13 +368,8 @@ int main(void)
             }
         }
 
-        /* Draw bitmap backgrounds first. */
         renderFactory(&game);
-        renderControls(&game);
-
-        /* Draw text overlays. */
         drawTop();
-        drawBottom();
     }
 
     return 0;
