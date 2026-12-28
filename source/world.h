@@ -10,6 +10,9 @@
 #define WORLD_CHUNKS_X 16
 #define WORLD_CHUNKS_Y 16
 
+#define SCREEN_WIDTH 256
+#define SCREEN_HEIGHT 192
+
 typedef struct {
     int x;
     int y;
@@ -20,5 +23,14 @@ typedef struct {
     WorldPosition camera;
     unsigned char zoom;
 } WorldState;
+
 void worldInit(WorldState *world, unsigned int seed);
+
+int worldScreenToCell(
+    const WorldState *world,
+    int screenX,
+    int screenY,
+    WorldPosition *position
+);
+
 #endif
