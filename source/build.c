@@ -6,10 +6,8 @@ void buildInit(BuildState *build)
         return;
 
     build->selected_type = BUILDING_NONE;
-
     build->preview_position.x = 0;
     build->preview_position.y = 0;
-
     build->active = 0;
     build->preview_valid = 0;
     build->rotation = 0;
@@ -17,8 +15,10 @@ void buildInit(BuildState *build)
 
 void buildSelect(BuildState *build, BuildingType type)
 {
-    if (build == 0 || type <= BUILDING_NONE ||
-        type > BUILDING_TRASH)
+    if (build == 0)
+        return;
+
+    if (type <= BUILDING_NONE || type > BUILDING_DELETE)
         return;
 
     build->selected_type = type;
@@ -30,6 +30,9 @@ void buildSelect(BuildState *build, BuildingType type)
 void buildRotate(BuildState *build)
 {
     if (build == 0 || !build->active)
+        return;
+
+    if (build->selected_type == BUILDING_DELETE)
         return;
 
     build->rotation = (build->rotation + 1) % 4;
@@ -48,16 +51,17 @@ int buildUpdatePreview(
         return 0;
 
     if (!build->active ||
-        build->selected_type == BUILDING_NONE)
+        build->selected_type == BUILDING_NONE ||
+        build->selected_type == BUILDING_DELETE)
         return 0;
 
     WorldPosition position;
 
     if (!worldScreenToCell(
-            world,
-            screenX,
-            screenY,
-            &position))
+        world,
+        screenX,
+        screenY,
+        &position))
     {
         build->preview_valid = 0;
         return 0;
@@ -81,7 +85,9 @@ int buildCommit(BuildState *build, Factory *factory)
     if (build == 0 || factory == 0)
         return 0;
 
-    if (!build->active || !build->preview_valid)
+    if (!build->active ||
+        !build->preview_valid ||
+        build->selected_type == BUILDING_DELETE)
         return 0;
 
     int result = factoryPlace(
