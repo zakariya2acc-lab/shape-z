@@ -20,5 +20,5 @@ typedef struct {
     WorldPosition camera;
     unsigned char zoom;
 } WorldState;
-
+void worldInit(WorldState *world, unsigned int seed);
 #endif
