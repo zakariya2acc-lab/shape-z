@@ -15,6 +15,10 @@ static int selected_slot = 0;
 static int selected_tool = 0;
 static int pause_selection = 0;
 
+static int camera_dragging = 0;
+static int last_touch_x = 0;
+static int last_touch_y = 0;
+
 static const BuildingType tools[] = {
     BUILDING_EXTRACTOR,
     BUILDING_BELT,
@@ -82,6 +86,7 @@ static void drawTop(void)
         printf("\n A: Select tool");
         printf("\n X: Rotate");
         printf("\n B: Cancel tool");
+        printf("\n L/R: Zoom");
         printf("\n START: Pause");
     }
     else if (screen_state == 3)
@@ -117,8 +122,16 @@ static void drawBottom(void)
     else if (screen_state == 2)
     {
         printf("\n\n       FACTORY MAP\n\n");
-        printf("   Buildings: %u\n\n",
+
+        printf("   Buildings: %u\n",
             game.factory.building_count);
+
+        printf("   Camera: %d, %d\n",
+            game.world.camera.x,
+            game.world.camera.y);
+
+        printf("   Zoom: %d\n\n",
+            game.world.zoom);
 
         if (game.move.active)
         {
@@ -157,9 +170,12 @@ static void drawBottom(void)
         }
         else
         {
-            printf("   Tap a building to move it.");
-            printf("\n   Or choose a tool above.");
+            printf("   Tap building to move.");
+            printf("\n   Drag empty space to pan.");
         }
+
+        if (camera_dragging)
+            printf("\n   MOVING CAMERA");
     }
     else if (screen_state == 3)
     {
@@ -202,6 +218,7 @@ int main(void)
         inputUpdate(&input);
 
         int pressed = input.pressed;
+        int held = input.held;
 
         if (screen_state == 0)
         {
@@ -230,10 +247,23 @@ int main(void)
             if (pressed & KEY_START)
             {
                 moveCancel(&game.move);
+                camera_dragging = 0;
                 gamePause(&game);
                 pause_selection = 0;
                 screen_state = 3;
             }
+
+            if (pressed & KEY_L)
+                worldSetZoom(
+                    &game.world,
+                    game.world.zoom - 1
+                );
+
+            if (pressed & KEY_R)
+                worldSetZoom(
+                    &game.world,
+                    game.world.zoom + 1
+                );
 
             if (pressed & KEY_B)
             {
@@ -241,9 +271,13 @@ int main(void)
                     moveCancel(&game.move);
                 else
                     buildCancel(&game.build);
+
+                camera_dragging = 0;
             }
 
-            if (!game.move.active && !game.build.active)
+            if (!game.move.active &&
+                !game.build.active &&
+                !camera_dragging)
             {
                 if (pressed & KEY_UP)
                     selected_tool =
@@ -254,7 +288,10 @@ int main(void)
                         (selected_tool + 1) % TOOL_COUNT;
 
                 if (pressed & KEY_A)
-                    buildSelect(&game.build, tools[selected_tool]);
+                    buildSelect(
+                        &game.build,
+                        tools[selected_tool]
+                    );
             }
 
             if (game.build.active)
@@ -304,18 +341,24 @@ int main(void)
                 {
                     WorldPosition position;
 
+                    camera_dragging = 0;
+
                     if (worldScreenToCell(
                         &game.world,
                         input.touch_x,
                         input.touch_y,
                         &position))
                     {
-                        moveBegin(
+                        if (!moveBegin(
                             &game.move,
                             &game.factory,
                             position.x,
-                            position.y
-                        );
+                            position.y))
+                        {
+                            camera_dragging = 1;
+                            last_touch_x = input.touch_x;
+                            last_touch_y = input.touch_y;
+                        }
                     }
                 }
 
@@ -341,13 +384,48 @@ int main(void)
                         game.move.preview_valid = 0;
                     }
                 }
-
-                if (input.touch_released && game.move.active)
+                else if (input.touching && camera_dragging)
                 {
-                    if (game.move.preview_valid)
-                        moveCommit(&game.move, &game.factory);
-                    else
-                        moveCancel(&game.move);
+                    int dx = last_touch_x - input.touch_x;
+                    int dy = last_touch_y - input.touch_y;
+
+                    int zoom = game.world.zoom;
+
+                    if (zoom < 1)
+                        zoom = 1;
+
+                    int cellPixels = CELL_SIZE * zoom;
+
+                    int moveX = dx / cellPixels;
+                    int moveY = dy / cellPixels;
+
+                    if (moveX != 0 || moveY != 0)
+                    {
+                        worldMoveCamera(
+                            &game.world,
+                            moveX,
+                            moveY
+                        );
+
+                        last_touch_x -= moveX * cellPixels;
+                        last_touch_y -= moveY * cellPixels;
+                    }
+                }
+
+                if (input.touch_released)
+                {
+                    if (game.move.active)
+                    {
+                        if (game.move.preview_valid)
+                            moveCommit(
+                                &game.move,
+                                &game.factory
+                            );
+                        else
+                            moveCancel(&game.move);
+                    }
+
+                    camera_dragging = 0;
                 }
             }
         }
@@ -374,7 +452,7 @@ int main(void)
                 }
                 else if (pause_selection == 1)
                 {
-                    // Persistent save will be implemented later.
+                    // Persistent saving will be added later.
                 }
                 else if (pause_selection == 2)
                 {
