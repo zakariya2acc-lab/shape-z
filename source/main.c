@@ -13,6 +13,7 @@ static InputState input;
 static int screen_state = 0;
 static int selected_slot = 0;
 static int selected_tool = 0;
+static int pause_selection = 0;
 
 static const BuildingType tools[] = {
     BUILDING_EXTRACTOR,
@@ -24,6 +25,12 @@ static const BuildingType tools[] = {
     BUILDING_STACKER,
     BUILDING_BALANCER,
     BUILDING_TRASH
+};
+
+static const char *tool_names[] = {
+    "Extractor", "Belt", "Cutter",
+    "Rotater", "Painter", "Mixer",
+    "Stacker", "Balancer", "Trash"
 };
 
 #define TOOL_COUNT (sizeof(tools) / sizeof(tools[0]))
@@ -58,7 +65,7 @@ static void drawTop(void)
         printf("\n A: Open");
         printf("\n B: Back");
     }
-    else
+    else if (screen_state == 2)
     {
         printf("\n       BUILD TOOLS\n\n");
 
@@ -66,11 +73,7 @@ static void drawTop(void)
         {
             printf(" %c %s\n",
                 selected_tool == i ? '>' : ' ',
-                (const char *[]) {
-                    "Extractor", "Belt", "Cutter",
-                    "Rotater", "Painter", "Mixer",
-                    "Stacker", "Balancer", "Trash"
-                }[i]);
+                tool_names[i]);
         }
 
         printf("\n UP/DOWN: Choose");
@@ -78,6 +81,23 @@ static void drawTop(void)
         printf("\n X: Rotate");
         printf("\n B: Cancel tool");
         printf("\n START: Pause");
+    }
+    else if (screen_state == 3)
+    {
+        printf("\n       PAUSE MENU\n\n");
+
+        printf(" %c Resume\n",
+            pause_selection == 0 ? '>' : ' ');
+
+        printf(" %c Save Game\n",
+            pause_selection == 1 ? '>' : ' ');
+
+        printf(" %c Main Menu\n",
+            pause_selection == 2 ? '>' : ' ');
+
+        printf("\n UP/DOWN: Select");
+        printf("\n A: Confirm");
+        printf("\n B: Resume");
     }
 }
 
@@ -97,7 +117,7 @@ static void drawBottom(void)
         printf("\n\n      SAVE SYSTEM\n\n");
         printf("   Three independent slots.");
     }
-    else
+    else if (screen_state == 2)
     {
         printf("\n\n       FACTORY MAP\n\n");
 
@@ -128,6 +148,11 @@ static void drawBottom(void)
             printf("\n\n   Touch: %d, %d",
                 input.touch_x, input.touch_y);
         }
+    }
+    else if (screen_state == 3)
+    {
+        printf("\n\n       GAME PAUSED\n\n");
+        printf("   Your factory is preserved.");
     }
 }
 
@@ -203,7 +228,8 @@ int main(void)
             if (pressed & KEY_START)
             {
                 gamePause(&game);
-                screen_state = 1;
+                pause_selection = 0;
+                screen_state = 3;
             }
 
             if (input.touching && game.build.active)
@@ -219,8 +245,39 @@ int main(void)
 
             if (input.touch_pressed && game.build.active)
             {
-                if (buildCommit(&game.build, &game.factory))
-                    game.build.preview_valid = 0;
+                buildCommit(&game.build, &game.factory);
+            }
+        }
+        else if (screen_state == 3)
+        {
+            if (pressed & KEY_UP)
+                pause_selection = (pause_selection + 2) % 3;
+
+            if (pressed & KEY_DOWN)
+                pause_selection = (pause_selection + 1) % 3;
+
+            if (pressed & KEY_B)
+            {
+                gameResume(&game);
+                screen_state = 2;
+            }
+
+            if (pressed & KEY_A)
+            {
+                if (pause_selection == 0)
+                {
+                    gameResume(&game);
+                    screen_state = 2;
+                }
+                else if (pause_selection == 1)
+                {
+                    // الحفظ الدائم سننفذه لاحقاً.
+                }
+                else if (pause_selection == 2)
+                {
+                    gamePause(&game);
+                    screen_state = 1;
+                }
             }
         }
 
