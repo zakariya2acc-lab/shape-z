@@ -1,11 +1,15 @@
 #include <nds.h>
 #include <stdio.h>
+
 #include "game.h"
+#include "input.h"
 
 static PrintConsole topConsole;
 static PrintConsole bottomConsole;
 
 static GameState game;
+static InputState input;
+
 static int screen_state = 0;
 static int selected_slot = 0;
 
@@ -45,6 +49,8 @@ static void drawTop(void)
         printf("    SAVE SLOT %d\n", selected_slot + 1);
         printf("\n START: Pause");
         printf("\n B: Back");
+        printf("\n X: Rotate");
+        printf("\n Y: Change Layer");
     }
 }
 
@@ -74,6 +80,12 @@ static void drawBottom(void)
         printf("   |                  |\n");
         printf("   |                  |\n");
         printf("   +------------------+\n");
+
+        if (input.touching)
+        {
+            printf("\n Touch: %d, %d",
+                input.touch_x, input.touch_y);
+        }
     }
 }
 
@@ -96,13 +108,14 @@ int main(void)
         31, 0, false, true);
 
     gameInit(&game);
+    inputInit();
 
     while (1)
     {
         swiWaitForVBlank();
-        scanKeys();
+        inputUpdate(&input);
 
-        int pressed = keysDown();
+        int pressed = input.pressed;
 
         if (screen_state == 0)
         {
