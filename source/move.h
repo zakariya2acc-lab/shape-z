@@ -1,0 +1,43 @@
+#ifndef MOVE_H
+#define MOVE_H
+
+#include "factory.h"
+#include "world.h"
+
+typedef struct {
+    int original_x;
+    int original_y;
+
+    int target_x;
+    int target_y;
+
+    int building_index;
+
+    unsigned char active;
+    unsigned char preview_valid;
+} MoveState;
+
+void moveInit(MoveState *move);
+
+int moveBegin(
+    MoveState *move,
+    const Factory *factory,
+    int worldX,
+    int worldY
+);
+
+int moveUpdate(
+    MoveState *move,
+    const Factory *factory,
+    int worldX,
+    int worldY
+);
+
+int moveCommit(
+    MoveState *move,
+    Factory *factory
+);
+
+void moveCancel(MoveState *move);
+
+#endif
