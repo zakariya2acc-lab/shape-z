@@ -1,12 +1,15 @@
 #include "factory.h"
 
-static void getBuildingSize(
+void factoryGetBuildingSize(
     BuildingType type,
     int rotation,
     int *width,
     int *height
 )
 {
+    if (width == 0 || height == 0)
+        return;
+
     *width = 1;
     *height = 1;
 
@@ -62,7 +65,9 @@ static int canPlaceIgnoring(
     int width;
     int height;
 
-    getBuildingSize(type, rotation, &width, &height);
+    factoryGetBuildingSize(
+        type, rotation, &width, &height
+    );
 
     if (x < 0 || y < 0 ||
         x + width > WORLD_WIDTH ||
@@ -83,7 +88,7 @@ static int canPlaceIgnoring(
         int otherWidth;
         int otherHeight;
 
-        getBuildingSize(
+        factoryGetBuildingSize(
             (BuildingType)building->type,
             building->rotation,
             &otherWidth,
@@ -109,12 +114,7 @@ int factoryCanPlace(
 )
 {
     return canPlaceIgnoring(
-        factory,
-        type,
-        x,
-        y,
-        rotation,
-        -1
+        factory, type, x, y, rotation, -1
     );
 }
 
@@ -127,11 +127,7 @@ int factoryPlace(
 )
 {
     if (!factoryCanPlace(
-        factory,
-        type,
-        x,
-        y,
-        rotation))
+        factory, type, x, y, rotation))
         return 0;
 
     if (factory->next_building_id > 65535)
@@ -143,7 +139,6 @@ int factoryPlace(
     building->type = (unsigned char)type;
     building->rotation = (unsigned char)rotation;
     building->active = 1;
-
     building->id =
         (unsigned short)factory->next_building_id;
 
@@ -172,7 +167,7 @@ int factoryFindAt(
         int width;
         int height;
 
-        getBuildingSize(
+        factoryGetBuildingSize(
             (BuildingType)building->type,
             building->rotation,
             &width,
