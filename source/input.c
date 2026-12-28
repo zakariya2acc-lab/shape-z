@@ -15,26 +15,32 @@ void inputUpdate(InputState *input)
     input->pressed = keysDown();
     input->held = keysHeld();
 
-    touchPosition touch;
-
     input->touch_pressed = 0;
     input->touch_released = 0;
 
-    if (input->held & KEY_TOUCH)
+    unsigned char current_touch =
+        (input->held & KEY_TOUCH) ? 1 : 0;
+
+    input->touch_pressed =
+        (current_touch && !input->previous_touch);
+
+    input->touch_released =
+        (!current_touch && input->previous_touch);
+
+    if (current_touch)
     {
+        touchPosition touch;
         touchRead(&touch);
 
         input->touch_x = touch.px;
         input->touch_y = touch.py;
-        input->touching = 1;
     }
     else
     {
-        input->touching = 0;
         input->touch_x = -1;
         input->touch_y = -1;
     }
 
-    input->touch_pressed =
-        (input->pressed & KEY_TOUCH) ? 1 : 0;
+    input->touching = current_touch;
+    input->previous_touch = current_touch;
 }
