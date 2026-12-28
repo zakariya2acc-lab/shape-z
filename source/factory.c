@@ -41,12 +41,13 @@ void factoryInit(Factory *factory)
     factory->building_count = 0;
 }
 
-int factoryCanPlace(
+static int canPlaceIgnoring(
     const Factory *factory,
     BuildingType type,
     int x,
     int y,
-    int rotation
+    int rotation,
+    int ignoredIndex
 )
 {
     if (factory == 0 || type == BUILDING_NONE ||
@@ -57,7 +58,6 @@ int factoryCanPlace(
         return 0;
 
     int width, height;
-
     getBuildingSize(type, rotation, &width, &height);
 
     if (x < 0 || y < 0 ||
@@ -65,11 +65,15 @@ int factoryCanPlace(
         y + height > WORLD_HEIGHT)
         return 0;
 
-    if (factory->building_count >= MAX_BUILDINGS)
+    if (factory->building_count >= MAX_BUILDINGS &&
+        ignoredIndex < 0)
         return 0;
 
     for (int i = 0; i < factory->building_count; i++)
     {
+        if (i == ignoredIndex)
+            continue;
+
         const Building *b = &factory->buildings[i];
 
         int bw, bh;
@@ -88,6 +92,19 @@ int factoryCanPlace(
     }
 
     return 1;
+}
+
+int factoryCanPlace(
+    const Factory *factory,
+    BuildingType type,
+    int x,
+    int y,
+    int rotation
+)
+{
+    return canPlaceIgnoring(
+        factory, type, x, y, rotation, -1
+    );
 }
 
 int factoryPlace(
@@ -130,7 +147,6 @@ int factoryFindAt(
         const Building *b = &factory->buildings[i];
 
         int width, height;
-
         getBuildingSize(
             (BuildingType)b->type,
             b->rotation,
@@ -161,12 +177,42 @@ int factoryDeleteAt(
         return 0;
 
     for (int i = index; i < factory->building_count - 1; i++)
-    {
-        factory->buildings[i] =
-            factory->buildings[i + 1];
-    }
+        factory->buildings[i] = factory->buildings[i + 1];
 
     factory->building_count--;
+
+    return 1;
+}
+
+int factoryMove(
+    Factory *factory,
+    int fromX,
+    int fromY,
+    int toX,
+    int toY
+)
+{
+    if (factory == 0)
+        return 0;
+
+    int index = factoryFindAt(factory, fromX, fromY);
+
+    if (index < 0)
+        return 0;
+
+    Building *b = &factory->buildings[index];
+
+    if (!canPlaceIgnoring(
+        factory,
+        (BuildingType)b->type,
+        toX,
+        toY,
+        b->rotation,
+        index))
+        return 0;
+
+    b->x = toX;
+    b->y = toY;
 
     return 1;
 }
