@@ -63,4 +63,12 @@ int factoryDeleteAt(
     int y
 );
 
+int factoryMove(
+    Factory *factory,
+    int fromX,
+    int fromY,
+    int toX,
+    int toY
+);
+
 #endif
