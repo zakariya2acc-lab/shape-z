@@ -13,6 +13,8 @@ typedef struct {
     unsigned char touching;
     unsigned char touch_pressed;
     unsigned char touch_released;
+
+    unsigned char previous_touch;
 } InputState;
 
 void inputInit(void);
