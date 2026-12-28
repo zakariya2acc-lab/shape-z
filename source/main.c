@@ -12,23 +12,38 @@ static InputState input;
 
 static int screen_state = 0;
 static int selected_slot = 0;
+static int selected_tool = 0;
+
+static const BuildingType tools[] = {
+    BUILDING_EXTRACTOR,
+    BUILDING_BELT,
+    BUILDING_CUTTER,
+    BUILDING_ROTATER,
+    BUILDING_PAINTER,
+    BUILDING_MIXER,
+    BUILDING_STACKER,
+    BUILDING_BALANCER,
+    BUILDING_TRASH
+};
+
+#define TOOL_COUNT (sizeof(tools) / sizeof(tools[0]))
 
 static void drawTop(void)
 {
     consoleSelect(&topConsole);
     consoleClear();
 
-    printf("\n\n       SHAPEZ DSi\n");
-    printf("    ----------------\n\n");
+    printf("\n       SHAPEZ DSi\n");
+    printf("    ----------------\n");
 
     if (screen_state == 0)
     {
-        printf("       > START\n\n");
-        printf("    Press A to continue\n");
+        printf("\n       > START\n");
+        printf("\n    Press A to continue\n");
     }
     else if (screen_state == 1)
     {
-        printf("       SAVE FILES\n\n");
+        printf("\n       SAVE FILES\n\n");
 
         for (int i = 0; i < 3; i++)
         {
@@ -45,12 +60,24 @@ static void drawTop(void)
     }
     else
     {
-        printf("        FACTORY\n\n");
-        printf("    SAVE SLOT %d\n", selected_slot + 1);
-        printf("\n START: Pause");
-        printf("\n B: Back");
+        printf("\n       BUILD TOOLS\n\n");
+
+        for (int i = 0; i < TOOL_COUNT; i++)
+        {
+            printf(" %c %s\n",
+                selected_tool == i ? '>' : ' ',
+                (const char *[]) {
+                    "Extractor", "Belt", "Cutter",
+                    "Rotater", "Painter", "Mixer",
+                    "Stacker", "Balancer", "Trash"
+                }[i]);
+        }
+
+        printf("\n UP/DOWN: Choose");
+        printf("\n A: Select tool");
         printf("\n X: Rotate");
-        printf("\n Y: Change Layer");
+        printf("\n B: Cancel tool");
+        printf("\n START: Pause");
     }
 }
 
@@ -72,18 +99,33 @@ static void drawBottom(void)
     }
     else
     {
-        printf("\n\n      FACTORY MAP\n\n");
-        printf("   +------------------+\n");
-        printf("   |                  |\n");
-        printf("   |                  |\n");
-        printf("   |    FACTORY       |\n");
-        printf("   |                  |\n");
-        printf("   |                  |\n");
-        printf("   +------------------+\n");
+        printf("\n\n       FACTORY MAP\n\n");
+
+        printf("   Buildings: %u\n\n",
+            game.factory.building_count);
+
+        if (game.build.active)
+        {
+            printf("   Selected: %d\n",
+                game.build.selected_type);
+
+            printf("   Rotation: %d\n",
+                game.build.rotation);
+
+            printf("   Preview: %s\n",
+                game.build.preview_valid
+                    ? "VALID" : "INVALID");
+
+            printf("\n   Tap to place machine");
+        }
+        else
+        {
+            printf("   Choose a tool above.");
+        }
 
         if (input.touching)
         {
-            printf("\n Touch: %d, %d",
+            printf("\n\n   Touch: %d, %d",
                 input.touch_x, input.touch_y);
         }
     }
@@ -141,13 +183,44 @@ int main(void)
         }
         else if (screen_state == 2)
         {
+            if (pressed & KEY_UP)
+                selected_tool =
+                    (selected_tool + TOOL_COUNT - 1) % TOOL_COUNT;
+
+            if (pressed & KEY_DOWN)
+                selected_tool =
+                    (selected_tool + 1) % TOOL_COUNT;
+
+            if (pressed & KEY_A)
+                buildSelect(&game.build, tools[selected_tool]);
+
+            if (pressed & KEY_X)
+                buildRotate(&game.build);
+
             if (pressed & KEY_B)
-                screen_state = 1;
+                buildCancel(&game.build);
 
             if (pressed & KEY_START)
             {
                 gamePause(&game);
                 screen_state = 1;
+            }
+
+            if (input.touching && game.build.active)
+            {
+                buildUpdatePreview(
+                    &game.build,
+                    &game.world,
+                    &game.factory,
+                    input.touch_x,
+                    input.touch_y
+                );
+            }
+
+            if (input.touch_pressed && game.build.active)
+            {
+                if (buildCommit(&game.build, &game.factory))
+                    game.build.preview_valid = 0;
             }
         }
 
