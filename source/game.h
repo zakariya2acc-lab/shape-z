@@ -5,12 +5,14 @@
 #include "save.h"
 #include "factory.h"
 #include "build.h"
+#include "move.h"
 
 typedef struct {
     WorldState world;
     SaveManager saves;
     Factory factory;
     BuildState build;
+    MoveState move;
 
     unsigned char running;
     unsigned char paused;
