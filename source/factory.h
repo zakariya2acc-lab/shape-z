@@ -71,5 +71,10 @@ int factoryMove(
     int toX,
     int toY
 );
-
+void factoryGetBuildingSize(
+    BuildingType type,
+    int rotation,
+    int *width,
+    int *height
+);
 #endif
