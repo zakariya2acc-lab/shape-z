@@ -49,7 +49,8 @@ int factoryCanPlace(
     int rotation
 )
 {
-    if (factory == 0 || type == BUILDING_NONE)
+    if (factory == 0 || type == BUILDING_NONE ||
+        type == BUILDING_DELETE)
         return 0;
 
     if (rotation < 0 || rotation > 3)
@@ -59,10 +60,8 @@ int factoryCanPlace(
 
     getBuildingSize(type, rotation, &width, &height);
 
-    if (x < 0 || y < 0)
-        return 0;
-
-    if (x + width > WORLD_WIDTH ||
+    if (x < 0 || y < 0 ||
+        x + width > WORLD_WIDTH ||
         y + height > WORLD_HEIGHT)
         return 0;
 
@@ -74,16 +73,18 @@ int factoryCanPlace(
         const Building *b = &factory->buildings[i];
 
         int bw, bh;
-        getBuildingSize((BuildingType)b->type,
-                        b->rotation, &bw, &bh);
+        getBuildingSize(
+            (BuildingType)b->type,
+            b->rotation,
+            &bw,
+            &bh
+        );
 
         if (x < b->x + bw &&
             x + width > b->x &&
             y < b->y + bh &&
             y + height > b->y)
-        {
             return 0;
-        }
     }
 
     return 1;
@@ -111,6 +112,61 @@ int factoryPlace(
     b->y = y;
 
     factory->building_count++;
+
+    return 1;
+}
+
+int factoryFindAt(
+    const Factory *factory,
+    int x,
+    int y
+)
+{
+    if (factory == 0)
+        return -1;
+
+    for (int i = 0; i < factory->building_count; i++)
+    {
+        const Building *b = &factory->buildings[i];
+
+        int width, height;
+
+        getBuildingSize(
+            (BuildingType)b->type,
+            b->rotation,
+            &width,
+            &height
+        );
+
+        if (x >= b->x && x < b->x + width &&
+            y >= b->y && y < b->y + height)
+            return i;
+    }
+
+    return -1;
+}
+
+int factoryDeleteAt(
+    Factory *factory,
+    int x,
+    int y
+)
+{
+    if (factory == 0)
+        return 0;
+
+    int index = factoryFindAt(factory, x, y);
+
+    if (index < 0)
+        return 0;
+
+    for (int i = index; i < factory->building_count - 1; i++)
+    {
+        factory->buildings[i] =
+            factory->buildings[i + 1];
+    }
+
+    factory->building_count--;
 
     return 1;
 }
