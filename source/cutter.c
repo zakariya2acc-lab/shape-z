@@ -42,7 +42,6 @@ static CutterState *getCutter(
             state->pending_right = 0;
             state->pending_left = 0;
             state->active = 1;
-
             return state;
         }
     }
@@ -64,6 +63,35 @@ void cutterInit(CutterSystem *system)
     }
 }
 
+static void getInputPosition(
+    const Building *building,
+    int *x,
+    int *y
+)
+{
+    *x = building->x;
+    *y = building->y;
+
+    switch (building->rotation & 3)
+    {
+        case BELT_UP:
+            (*y)++;
+            break;
+
+        case BELT_RIGHT:
+            (*x)--;
+            break;
+
+        case BELT_DOWN:
+            (*y)--;
+            break;
+
+        case BELT_LEFT:
+            (*x)++;
+            break;
+    }
+}
+
 static void getOutputPositions(
     const Building *building,
     int *rightX,
@@ -72,54 +100,43 @@ static void getOutputPositions(
     int *leftY
 )
 {
-    *rightX = building->x;
-    *rightY = building->y;
-    *leftX = building->x;
-    *leftY = building->y;
-
     switch (building->rotation & 3)
     {
         case BELT_UP:
-            (*rightY)--;
-            (*leftY)--;
-            (*rightX)++;
-            (*leftX)--;
+            *rightX = building->x;
+            *rightY = building->y - 1;
+            *leftX = building->x + 1;
+            *leftY = building->y - 1;
             break;
 
         case BELT_RIGHT:
-            (*rightX)++;
-            (*leftX)++;
-            (*rightY)--;
-            (*leftY)++;
+            *rightX = building->x + 1;
+            *rightY = building->y;
+            *leftX = building->x + 1;
+            *leftY = building->y + 1;
             break;
 
         case BELT_DOWN:
-            (*rightY)++;
-            (*leftY)++;
-            (*rightX)--;
-            (*leftX)++;
+            *rightX = building->x;
+            *rightY = building->y + 1;
+            *leftX = building->x + 1;
+            *leftY = building->y + 1;
             break;
 
         case BELT_LEFT:
-            (*rightX)--;
-            (*leftX)--;
-            (*rightY)++;
-            (*leftY)--;
+            *rightX = building->x - 1;
+            *rightY = building->y;
+            *leftX = building->x - 1;
+            *leftY = building->y + 1;
+            break;
+
+        default:
+            *rightX = building->x;
+            *rightY = building->y - 1;
+            *leftX = building->x + 1;
+            *leftY = building->y - 1;
             break;
     }
-}
-
-static int sendOutput(
-    BeltSystem *belts,
-    unsigned int item_id,
-    int x,
-    int y
-)
-{
-    if (item_id == 0)
-        return 1;
-
-    return beltInsertItem(belts, x, y, item_id);
 }
 
 void cutterUpdate(
@@ -150,27 +167,14 @@ void cutterUpdate(
         if (state == 0)
             continue;
 
-        int inputX = building->x;
-        int inputY = building->y;
+        int inputX;
+        int inputY;
 
-        switch (building->rotation & 3)
-        {
-            case BELT_UP:
-                inputY++;
-                break;
-
-            case BELT_RIGHT:
-                inputX--;
-                break;
-
-            case BELT_DOWN:
-                inputY--;
-                break;
-
-            case BELT_LEFT:
-                inputX++;
-                break;
-        }
+        getInputPosition(
+            building,
+            &inputX,
+            &inputY
+        );
 
         int inputIndex = -1;
 
@@ -195,10 +199,10 @@ void cutterUpdate(
             BeltSegment *input =
                 &belts->segments[inputIndex];
 
-            unsigned int source_id = input->item_id;
+            unsigned int sourceID = input->item_id;
 
             Item *source =
-                itemPoolGet(items, source_id);
+                itemPoolGet(items, sourceID);
 
             if (source != 0 &&
                 source->type == ITEM_SHAPE)
@@ -223,13 +227,13 @@ void cutterUpdate(
                     rightItem.data.shape = rightShape;
                     leftItem.data.shape = leftShape;
 
-                    unsigned int right_id =
+                    unsigned int rightID =
                         items->next_item_id;
 
                     int rightCreated =
                         itemPoolCreate(items, &rightItem);
 
-                    unsigned int left_id =
+                    unsigned int leftID =
                         items->next_item_id;
 
                     int leftCreated =
@@ -237,10 +241,10 @@ void cutterUpdate(
 
                     if (rightCreated && leftCreated)
                     {
-                        state->pending_right = right_id;
-                        state->pending_left = left_id;
+                        state->pending_right = rightID;
+                        state->pending_left = leftID;
 
-                        itemPoolRemove(items, source_id);
+                        itemPoolRemove(items, sourceID);
 
                         input->item_id = 0;
                         input->progress = 0;
@@ -248,10 +252,10 @@ void cutterUpdate(
                     else
                     {
                         if (rightCreated)
-                            itemPoolRemove(items, right_id);
+                            itemPoolRemove(items, rightID);
 
                         if (leftCreated)
-                            itemPoolRemove(items, left_id);
+                            itemPoolRemove(items, leftID);
                     }
                 }
             }
@@ -276,11 +280,11 @@ void cutterUpdate(
 
         if (state->pending_right != 0)
         {
-            if (sendOutput(
+            if (beltInsertItem(
                 belts,
-                state->pending_right,
                 rightX,
-                rightY))
+                rightY,
+                state->pending_right))
             {
                 state->pending_right = 0;
             }
@@ -288,11 +292,11 @@ void cutterUpdate(
 
         if (state->pending_left != 0)
         {
-            if (sendOutput(
+            if (beltInsertItem(
                 belts,
-                state->pending_left,
                 leftX,
-                leftY))
+                leftY,
+                state->pending_left))
             {
                 state->pending_left = 0;
             }
