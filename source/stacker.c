@@ -25,6 +25,7 @@ static StackerState *getStacker(
         {
             state->building_id = building_id;
             state->pending_item = 0;
+            state->first_input = 0;
             state->has_first_shape = 0;
             state->active = 1;
             shapeInit(&state->first_shape);
@@ -42,11 +43,14 @@ void stackerInit(StackerSystem *system)
 
     for (int i = 0; i < MAX_STACKERS; i++)
     {
-        system->stackers[i].building_id = 0;
-        system->stackers[i].pending_item = 0;
-        system->stackers[i].has_first_shape = 0;
-        system->stackers[i].active = 0;
-        shapeInit(&system->stackers[i].first_shape);
+        StackerState *state = &system->stackers[i];
+
+        state->building_id = 0;
+        state->pending_item = 0;
+        state->first_input = 0;
+        state->has_first_shape = 0;
+        state->active = 0;
+        shapeInit(&state->first_shape);
     }
 }
 
@@ -156,10 +160,16 @@ void stackerUpdate(
             {
                 ShapeData incoming;
 
-                if (takeShape(belts, items, x1, y1, &incoming) ||
-                    takeShape(belts, items, x2, y2, &incoming))
+                if (takeShape(belts, items, x1, y1, &incoming))
                 {
                     state->first_shape = incoming;
+                    state->first_input = 1;
+                    state->has_first_shape = 1;
+                }
+                else if (takeShape(belts, items, x2, y2, &incoming))
+                {
+                    state->first_shape = incoming;
+                    state->first_input = 2;
                     state->has_first_shape = 1;
                 }
             }
@@ -169,14 +179,16 @@ void stackerUpdate(
                 ShapeData secondShape;
                 int received = 0;
 
-                received = takeShape(
-                    belts, items, x1, y1, &secondShape
-                );
-
-                if (!received)
+                if (state->first_input == 1)
                 {
                     received = takeShape(
                         belts, items, x2, y2, &secondShape
+                    );
+                }
+                else
+                {
+                    received = takeShape(
+                        belts, items, x1, y1, &secondShape
                     );
                 }
 
@@ -201,6 +213,7 @@ void stackerUpdate(
                     }
 
                     state->has_first_shape = 0;
+                    state->first_input = 0;
                     shapeInit(&state->first_shape);
                 }
             }
