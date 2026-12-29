@@ -1,6 +1,8 @@
 #include "hub.h"
 
 #include "belt_simulation.h"
+#include "shape_code.h"
+#include "shape_compare.h"
 
 static int hubContains(int x, int y)
 {
@@ -24,18 +26,41 @@ static void getBeltDestination(const BeltSegment *segment, int *x, int *y)
     }
 }
 
+const char *hubGetTargetCode(unsigned int delivered)
+{
+    if (delivered < 10)
+        return "Cu--------";
+
+    if (delivered < 25)
+        return "CuCuCuCu";
+
+    if (delivered < 50)
+        return "CrCrCrCr";
+
+    return "CuCuCuCu:CrCrCrCr";
+}
+
+unsigned int hubGetTaskGoal(unsigned int delivered)
+{
+    if (delivered < 10) return 10;
+    if (delivered < 25) return 25;
+    if (delivered < 50) return 50;
+    return 100;
+}
+
 void hubInit(HubState *hub)
 {
     if (hub == 0)
         return;
 
     hub->shapes_delivered = 0;
+    hub->shapes_rejected = 0;
 }
 
 /*
- * A shape is accepted when a full belt segment is pointing into
- * the four-by-four Hub footprint. The belt item is consumed only
- * after the Hub has verified that it is a valid shape.
+ * Shapes are accepted only when they exactly match the current Hub
+ * request. Invalid and non-matching items are rejected and removed
+ * so they cannot block the input belt forever.
  */
 void hubUpdate(HubState *hub, BeltSystem *belts, ItemPool *items)
 {
@@ -57,7 +82,8 @@ void hubUpdate(HubState *hub, BeltSystem *belts, ItemPool *items)
         if (!hubContains(destinationX, destinationY))
             continue;
 
-        Item *item = itemPoolGet(items, segment->item_id);
+        unsigned int itemID = segment->item_id;
+        Item *item = itemPoolGet(items, itemID);
 
         if (item == 0)
         {
@@ -66,14 +92,26 @@ void hubUpdate(HubState *hub, BeltSystem *belts, ItemPool *items)
             continue;
         }
 
-        if (item->type != ITEM_SHAPE || !itemIsValid(item))
-            continue;
-
-        if (itemPoolRemove(items, segment->item_id))
+        int accepted = 0;
+        if (item->type == ITEM_SHAPE && itemIsValid(item))
         {
-            hub->shapes_delivered++;
+            ShapeData target;
+            const char *targetCode =
+                hubGetTargetCode(hub->shapes_delivered);
+
+            if (shapeParseCode(targetCode, &target))
+                accepted = shapeEquals(&item->data.shape, &target);
+        }
+
+        if (itemPoolRemove(items, itemID))
+        {
             segment->item_id = 0;
             segment->progress = 0;
+
+            if (accepted)
+                hub->shapes_delivered++;
+            else
+                hub->shapes_rejected++;
         }
     }
 }
