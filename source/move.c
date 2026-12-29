@@ -1,4 +1,5 @@
 #include "move.h"
+#include "hub.h"
 
 static int findBuildingById(
     const Factory *factory,
@@ -81,11 +82,12 @@ int moveBegin(
 int moveUpdate(
     MoveState *move,
     const Factory *factory,
+    const BeltSystem *belts,
     int worldX,
     int worldY
 )
 {
-    if (move == 0 || factory == 0 || !move->active)
+    if (move == 0 || factory == 0 || belts == 0 || !move->active)
         return 0;
 
     int index = findBuildingById(
@@ -136,6 +138,29 @@ int moveUpdate(
     }
 
     move->preview_valid = 1;
+
+    /* The fixed Hub footprint is never a valid machine destination. */
+    if (targetX < HUB_WORLD_X + HUB_WORLD_WIDTH &&
+        targetX + width > HUB_WORLD_X &&
+        targetY < HUB_WORLD_Y + HUB_WORLD_HEIGHT &&
+        targetY + height > HUB_WORLD_Y)
+    {
+        move->preview_valid = 0;
+        return 0;
+    }
+
+    /* Do not move a machine over existing conveyor segments. */
+    for (int i = 0; i < MAX_BELT_SEGMENTS; i++)
+    {
+        const BeltSegment *belt = &belts->segments[i];
+        if (belt->active &&
+            belt->x >= targetX && belt->x < targetX + width &&
+            belt->y >= targetY && belt->y < targetY + height)
+        {
+            move->preview_valid = 0;
+            return 0;
+        }
+    }
 
     for (int i = 0; i < factory->building_count; i++)
     {
