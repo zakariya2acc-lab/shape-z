@@ -9,6 +9,7 @@
 #include "move.h"
 #include "belt.h"
 #include "belt_path.h"
+#include "item_pool.h"
 
 typedef struct {
     WorldState world;
@@ -19,6 +20,7 @@ typedef struct {
 
     BeltSystem belts;
     BeltPath belt_path;
+    ItemPool items;
 
     unsigned char running;
     unsigned char paused;
