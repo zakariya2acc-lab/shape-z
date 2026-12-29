@@ -26,7 +26,8 @@ void balancerInit(BalancerSystem *system);
 void balancerUpdate(
     BalancerSystem *system,
     const Factory *factory,
-    BeltSystem *belts
+    BeltSystem *belts,
+    ItemPool *items
 );
 
 #endif
