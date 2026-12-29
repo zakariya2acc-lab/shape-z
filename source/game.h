@@ -13,6 +13,7 @@
 #include "extractor.h"
 #include "cutter.h"
 #include "rotater.h"
+#include "painter.h"
 
 typedef struct {
     WorldState world;
@@ -28,6 +29,7 @@ typedef struct {
     ExtractorSystem extractors;
     CutterSystem cutters;
     RotaterSystem rotaters;
+    PainterSystem painters;
 
     unsigned char running;
     unsigned char paused;
