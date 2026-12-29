@@ -19,7 +19,8 @@ static const BuildingType buildingTypes[] =
     BUILDING_PAINTER,
     BUILDING_MIXER,
     BUILDING_STACKER,
-    BUILDING_BALANCER
+    BUILDING_BALANCER,
+    BUILDING_DELETE
 };
 
 static const char *buildingNames[] =
@@ -31,10 +32,11 @@ static const char *buildingNames[] =
     "PAINTER",
     "MIXER",
     "STACKER",
-    "BALANCER"
+    "BALANCER",
+    "DELETE"
 };
 
-#define BUILDING_TYPE_COUNT 8
+#define BUILDING_TYPE_COUNT 9
 #define FRAME_DELTA_TIME 16
 
 static void addBeltPathPoint(
@@ -178,10 +180,8 @@ int main(void)
             if (selected >= BUILDING_TYPE_COUNT)
                 selected = 0;
 
-            buildSelect(
-                &game.build,
-                buildingTypes[selected]
-            );
+            if (selected != 8)
+                buildSelect(&game.build, buildingTypes[selected]);
 
             beltPathClear(&game.belt_path);
         }
@@ -193,15 +193,13 @@ int main(void)
             if (selected < 0)
                 selected = BUILDING_TYPE_COUNT - 1;
 
-            buildSelect(
-                &game.build,
-                buildingTypes[selected]
-            );
+            if (selected != 8)
+                buildSelect(&game.build, buildingTypes[selected]);
 
             beltPathClear(&game.belt_path);
         }
 
-        if (input.pressed & KEY_A)
+        if ((input.pressed & KEY_A) && selected != 8)
         {
             buildRotate(&game.build);
         }
@@ -214,7 +212,17 @@ int main(void)
                 buildCancel(&game.build);
         }
 
-        if (selected == 1)
+        if (selected == 8)
+        {
+            if (input.touch_released)
+            {
+                WorldPosition position;
+                if (worldScreenToCell(&game.world, input.touch_x,
+                                      input.touch_y, &position))
+                    gameDeleteBuildingAt(&game, position.x, position.y);
+            }
+        }
+        else if (selected == 1)
         {
             if (input.touch_pressed)
             {
