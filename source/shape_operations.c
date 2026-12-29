@@ -6,24 +6,29 @@ static int rotateShape(
     int turns
 )
 {
-    if (input == 0 || output == 0)
-        return 0;
-
-    if (!shapeIsValid(input))
+    if (input == 0 || output == 0 || !shapeIsValid(input))
         return 0;
 
     ShapeData result;
     shapeInit(&result);
-
     result.layer_count = input->layer_count;
 
     for (int layer = 0; layer < input->layer_count; layer++)
     {
         for (int quadrant = 0; quadrant < SHAPE_QUADRANTS; quadrant++)
         {
-            int destination =
-                (quadrant + turns) % SHAPE_QUADRANTS;
+            int x = quadrant & 1;
+            int y = quadrant >> 1;
 
+            for (int turn = 0; turn < (turns & 3); turn++)
+            {
+                int nextX = 1 - y;
+                int nextY = x;
+                x = nextX;
+                y = nextY;
+            }
+
+            int destination = y * 2 + x;
             result.layer[layer].part[destination] =
                 input->layer[layer].part[quadrant];
         }
@@ -59,47 +64,61 @@ int shapeRotate180(
 
 int shapeCut(
     const ShapeData *input,
-    ShapeData *right,
-    ShapeData *left
+    int cutter_rotation,
+    ShapeData *first,
+    ShapeData *second
 )
 {
-    if (input == 0 || right == 0 || left == 0)
+    if (input == 0 || first == 0 || second == 0 ||
+        first == second || cutter_rotation < 0 || cutter_rotation > 3 ||
+        !shapeIsValid(input))
         return 0;
 
-    if (right == left || !shapeIsValid(input))
-        return 0;
+    ShapeData firstResult;
+    ShapeData secondResult;
+    shapeInit(&firstResult);
+    shapeInit(&secondResult);
 
-    ShapeData rightResult;
-    ShapeData leftResult;
-
-    shapeInit(&rightResult);
-    shapeInit(&leftResult);
-
-    rightResult.layer_count = input->layer_count;
-    leftResult.layer_count = input->layer_count;
+    firstResult.layer_count = input->layer_count;
+    secondResult.layer_count = input->layer_count;
 
     for (int layer = 0; layer < input->layer_count; layer++)
     {
-        /* Right half: quadrants 0 and 1. */
-        rightResult.layer[layer].part[0] =
-            input->layer[layer].part[0];
+        for (int quadrant = 0; quadrant < SHAPE_QUADRANTS; quadrant++)
+        {
+            int x = quadrant & 1;
+            int y = quadrant >> 1;
 
-        rightResult.layer[layer].part[1] =
-            input->layer[layer].part[1];
-
-        /* Left half: quadrants 2 and 3. */
-        leftResult.layer[layer].part[2] =
-            input->layer[layer].part[2];
-
-        leftResult.layer[layer].part[3] =
-            input->layer[layer].part[3];
+            /*
+             * Output 1 is the left half for horizontal output lanes,
+             * or the top half for vertical output lanes.
+             */
+            if ((cutter_rotation & 1) == 0)
+            {
+                if (x == 0)
+                    firstResult.layer[layer].part[quadrant] =
+                        input->layer[layer].part[quadrant];
+                else
+                    secondResult.layer[layer].part[quadrant] =
+                        input->layer[layer].part[quadrant];
+            }
+            else
+            {
+                if (y == 0)
+                    firstResult.layer[layer].part[quadrant] =
+                        input->layer[layer].part[quadrant];
+                else
+                    secondResult.layer[layer].part[quadrant] =
+                        input->layer[layer].part[quadrant];
+            }
+        }
     }
 
-    shapeRemoveEmptyTopLayers(&rightResult);
-    shapeRemoveEmptyTopLayers(&leftResult);
+    shapeRemoveEmptyTopLayers(&firstResult);
+    shapeRemoveEmptyTopLayers(&secondResult);
 
-    *right = rightResult;
-    *left = leftResult;
-
+    *first = firstResult;
+    *second = secondResult;
     return 1;
 }
+
