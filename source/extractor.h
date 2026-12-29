@@ -18,6 +18,7 @@ typedef struct { ExtractorTimer timers[MAX_EXTRACTORS]; } ExtractorSystem;
 void extractorInit(ExtractorSystem *system);
 void extractorUpdate(ExtractorSystem *system, const WorldState *world,
                      const Factory *factory, BeltSystem *belts,
-                     ItemPool *items, unsigned int delta_time);
+                     ItemPool *items, unsigned int *shapes_extracted,
+                     unsigned int *colors_extracted, unsigned int delta_time);
 
 #endif
