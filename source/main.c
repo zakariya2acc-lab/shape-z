@@ -128,6 +128,13 @@ int main(void)
                 &game.items,
                 FRAME_DELTA_TIME
             );
+
+            cutterUpdate(
+                &game.cutters,
+                &game.factory,
+                &game.belts,
+                &game.items
+            );
         }
 
         if (input.pressed & KEY_RIGHT)
