@@ -82,7 +82,8 @@ static int produceItem(const WorldState *world, ItemPool *items, BeltSystem *bel
 
 void extractorUpdate(ExtractorSystem *system, const WorldState *world,
                      const Factory *factory, BeltSystem *belts,
-                     ItemPool *items, unsigned int delta_time)
+                     ItemPool *items, unsigned int *shapes_extracted,
+                     unsigned int *colors_extracted, unsigned int delta_time)
 {
     if (system == 0 || world == 0 || factory == 0 || belts == 0 || items == 0)
         return;
@@ -109,8 +110,18 @@ void extractorUpdate(ExtractorSystem *system, const WorldState *world,
         {
             int outputX, outputY;
             machineGetOutputPosition(building, &outputX, &outputY);
+            unsigned char resourceIndex = 0;
+            WorldResourceType resourceType =
+                worldGetResourceAt(world, building->x, building->y, &resourceIndex);
+
             if (produceItem(world, items, belts, building->x, building->y, outputX, outputY))
+            {
                 timer->elapsed_ms = 0;
+                if (resourceType == WORLD_RESOURCE_SHAPE && shapes_extracted != 0)
+                    (*shapes_extracted)++;
+                else if (resourceType == WORLD_RESOURCE_COLOR && colors_extracted != 0)
+                    (*colors_extracted)++;
+            }
         }
     }
 }
