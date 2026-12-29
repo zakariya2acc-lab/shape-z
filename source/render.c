@@ -104,11 +104,21 @@ static void createTerrainTile(
             int fullY = offsetY + y;
             int color = base;
 
-            /* A fine 16x16 cell outline gives the factory a readable grid. */
+            /* Four terrain families use distinct surface patterns. */
             if (fullX == 15 || fullY == 15)
                 color = 2;
-            else if (((fullX + fullY + variant * 3) % 13) == 0)
-                color = (variant == 2) ? 5 : base;
+            else if (variant == 0 &&
+                     ((fullX * 3 + fullY * 5) % 19) == 0)
+                color = 5;
+            else if (variant == 1 &&
+                     ((fullX + fullY) % 8) == 0)
+                color = 2;
+            else if (variant == 2 &&
+                     ((fullX * 5 + fullY * 3) % 13) == 0)
+                color = 2;
+            else if (variant == 3 &&
+                     ((fullX - fullY + 32) % 9) == 0)
+                color = 5;
 
             tile[y * 8 + x] = (u8)color;
         }
@@ -701,12 +711,12 @@ void renderInit(void)
     }
 
     BG_PALETTE_SUB[0] = RGB15(1, 2, 4);
-    BG_PALETTE_SUB[1] = RGB15(8, 10, 14);
-    BG_PALETTE_SUB[2] = RGB15(17, 20, 24);
-    BG_PALETTE_SUB[3] = RGB15(31, 23, 3);
-    BG_PALETTE_SUB[5] = RGB15(11, 14, 19);
-    BG_PALETTE_SUB[6] = RGB15(13, 16, 18);
-    BG_PALETTE_SUB[7] = RGB15(16, 14, 12);
+    BG_PALETTE_SUB[1] = RGB15(5, 8, 15);      /* blue slate */
+    BG_PALETTE_SUB[2] = RGB15(20, 22, 26);    /* grid edges */
+    BG_PALETTE_SUB[3] = RGB15(31, 23, 3);     /* shape deposit gold */
+    BG_PALETTE_SUB[5] = RGB15(7, 16, 12);     /* green-grey ground */
+    BG_PALETTE_SUB[6] = RGB15(19, 11, 6);     /* warm earth */
+    BG_PALETTE_SUB[7] = RGB15(12, 9, 19);     /* violet slate */
 
     oamInit(
         &oamSub,

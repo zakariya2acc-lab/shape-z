@@ -62,7 +62,7 @@ def main() -> int:
     if goals != sorted(goals) or len(set(goals)) != len(goals):
         raise ValueError("Campaign delivery goals must be strictly increasing")
     if goals[0] != 10 or goals[-1] != 1350:
-        raise ValueError("Campaign must begin at 10 deliveries and finish at 405")
+        raise ValueError("Campaign must begin at 10 deliveries and finish at 1350")
 
     for code, name, _ in campaign + freeplay:
         validate_shape_code(code, name)
