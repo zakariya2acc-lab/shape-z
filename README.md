@@ -24,7 +24,8 @@ A Nintendo DS / DSi homebrew factory-building game inspired by Shapez.
 | Double-tap Up | Return to upper-screen tool controls |
 | Upper-screen mode: Left / Right | Select tool |
 | Lower-screen mode: D-pad | Pan the world camera |
-| A | Rotate selected machine |
+| A | Rotate selected machine orientation |
+| X while Rotater is selected | Cycle CW / CCW / 180-degree processing mode |
 | B | Cancel current tool action |
 | Stylus tap | Place a machine |
 | Stylus drag with Belt selected | Draw a belt path |

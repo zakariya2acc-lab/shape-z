@@ -187,6 +187,7 @@ int main(void)
     int selectedUpgrade = 0;
     unsigned int processorTimer = 0;
     unsigned int colorProcessorTimer = 0;
+    unsigned char rotaterMode = 0;
 
     buildSelect(
         &game.build,
@@ -281,7 +282,8 @@ int main(void)
                     &game.rotaters,
                     &game.factory,
                     &game.belts,
-                    &game.items
+                    &game.items,
+                    rotaterMode
                 );
                 stackerUpdate(
                     &game.stackers,
@@ -349,6 +351,10 @@ int main(void)
             gameSaveSlot(&game, game.current_slot);
             autosaveTimer = 0;
         }
+
+        /* X cycles clockwise, counter-clockwise and 180-degree processing. */
+        if ((input.pressed & KEY_X) && selected == 3)
+            rotaterMode = (rotaterMode + 1) % 3;
 
         /*
          * Screen focus is switched with a double tap:
@@ -707,7 +713,13 @@ int main(void)
         else if (selected == 2)
             printf(" CUTTER: 1 INPUT / 2 OUTPUTS\n");
         else if (selected == 3)
-            printf(" ROTATER: SHAPE IN / ROTATED OUT\n");
+        {
+            static const char *rotationNames[3] = {
+                "CLOCKWISE", "COUNTER-CLOCKWISE", "180 DEGREES"
+            };
+            printf(" ROTATER MODE: %s\n", rotationNames[rotaterMode]);
+            printf(" X: CHANGE ROTATION MODE\n");
+        }
         else if (selected == 4)
             printf(" PAINTER: SHAPE + COLOUR INPUTS\n");
         else if (selected == 5)

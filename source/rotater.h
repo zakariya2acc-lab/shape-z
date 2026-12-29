@@ -26,7 +26,8 @@ void rotaterUpdate(
     RotaterSystem *system,
     const Factory *factory,
     BeltSystem *belts,
-    ItemPool *items
+    ItemPool *items,
+    unsigned char rotation_mode
 );
 
 #endif

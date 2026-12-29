@@ -89,7 +89,8 @@ void rotaterUpdate(
     RotaterSystem *system,
     const Factory *factory,
     BeltSystem *belts,
-    ItemPool *items
+    ItemPool *items,
+    unsigned char rotation_mode
 )
 {
     if (system == 0 ||
@@ -142,10 +143,25 @@ void rotaterUpdate(
                 continue;
 
             ShapeData rotatedShape;
+            int rotated = 0;
 
-            if (!shapeRotateCW(
-                &item->data.shape,
-                &rotatedShape))
+            switch (rotation_mode % 3)
+            {
+                case 1:
+                    rotated = shapeRotateCCW(
+                        &item->data.shape, &rotatedShape);
+                    break;
+                case 2:
+                    rotated = shapeRotate180(
+                        &item->data.shape, &rotatedShape);
+                    break;
+                default:
+                    rotated = shapeRotateCW(
+                        &item->data.shape, &rotatedShape);
+                    break;
+            }
+
+            if (!rotated)
                 continue;
 
             item->data.shape = rotatedShape;
