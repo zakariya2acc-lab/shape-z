@@ -89,6 +89,34 @@ static int takeShape(
     return 0;
 }
 
+static int findShapeSegment(
+    BeltSystem *belts,
+    ItemPool *items,
+    int x,
+    int y
+)
+{
+    for (int i = 0; i < MAX_BELT_SEGMENTS; i++)
+    {
+        BeltSegment *segment = &belts->segments[i];
+
+        if (!segment->active ||
+            segment->x != x ||
+            segment->y != y ||
+            segment->item_id == 0)
+            continue;
+
+        Item *item = itemPoolGet(items, segment->item_id);
+
+        if (item != 0 &&
+            item->type == ITEM_SHAPE &&
+            shapeIsValid(&item->data.shape))
+            return i;
+    }
+
+    return -1;
+}
+
 static int stackShapes(
     const ShapeData *first,
     const ShapeData *second,
@@ -176,30 +204,43 @@ void stackerUpdate(
 
             if (state->has_first_shape)
             {
-                ShapeData secondShape;
-                int received = 0;
+                int secondX;
+                int secondY;
 
                 if (state->first_input == 1)
                 {
-                    received = takeShape(
-                        belts, items, x2, y2, &secondShape
-                    );
+                    secondX = x2;
+                    secondY = y2;
                 }
                 else
                 {
-                    received = takeShape(
-                        belts, items, x1, y1, &secondShape
-                    );
+                    secondX = x1;
+                    secondY = y1;
                 }
 
-                if (received)
+                int secondIndex = findShapeSegment(
+                    belts, items, secondX, secondY
+                );
+
+                if (secondIndex >= 0)
                 {
+                    BeltSegment *secondSegment =
+                        &belts->segments[secondIndex];
+
+                    Item *secondItem =
+                        itemPoolGet(items, secondSegment->item_id);
+
                     ShapeData combined;
 
-                    if (stackShapes(
-                        &state->first_shape,
-                        &secondShape,
-                        &combined))
+                    /*
+                     * Keep the second shape on its belt if stacking
+                     * would exceed the layer limit or item creation fails.
+                     */
+                    if (secondItem != 0 &&
+                        stackShapes(
+                            &state->first_shape,
+                            &secondItem->data.shape,
+                            &combined))
                     {
                         Item output;
                         itemInit(&output);
@@ -209,12 +250,19 @@ void stackerUpdate(
                         unsigned int newID = items->next_item_id;
 
                         if (itemPoolCreate(items, &output))
-                            state->pending_item = newID;
-                    }
+                        {
+                            itemPoolRemove(
+                                items, secondSegment->item_id
+                            );
+                            secondSegment->item_id = 0;
+                            secondSegment->progress = 0;
 
-                    state->has_first_shape = 0;
-                    state->first_input = 0;
-                    shapeInit(&state->first_shape);
+                            state->pending_item = newID;
+                            state->has_first_shape = 0;
+                            state->first_input = 0;
+                            shapeInit(&state->first_shape);
+                        }
+                    }
                 }
             }
         }
