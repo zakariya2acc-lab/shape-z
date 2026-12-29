@@ -1,4 +1,3 @@
-
 #ifndef EXTRACTOR_H
 #define EXTRACTOR_H
 
@@ -14,18 +13,11 @@ typedef struct {
     unsigned char active;
 } ExtractorTimer;
 
-typedef struct {
-    ExtractorTimer timers[MAX_EXTRACTORS];
-} ExtractorSystem;
+typedef struct { ExtractorTimer timers[MAX_EXTRACTORS]; } ExtractorSystem;
 
 void extractorInit(ExtractorSystem *system);
-
-void extractorUpdate(
-    ExtractorSystem *system,
-    const Factory *factory,
-    BeltSystem *belts,
-    ItemPool *items,
-    unsigned int delta_time
-);
+void extractorUpdate(ExtractorSystem *system, const WorldState *world,
+                     const Factory *factory, BeltSystem *belts,
+                     ItemPool *items, unsigned int delta_time);
 
 #endif
