@@ -1,7 +1,9 @@
+
 #ifndef BELT_PATH_H
 #define BELT_PATH_H
 
 #include "belt.h"
+#include "factory.h"
 
 #define MAX_BELT_PATH_LENGTH 256
 
@@ -21,7 +23,8 @@ int beltPathAddCell(
 
 int beltPathValidate(
     const BeltPath *path,
-    const BeltSystem *belt
+    const BeltSystem *belt,
+    const Factory *factory
 );
 
 void beltPathClear(BeltPath *path);
