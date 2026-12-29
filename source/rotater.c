@@ -1,6 +1,7 @@
 
 #include "rotater.h"
 
+#include "machine_ports.h"
 #include "shape_operations.h"
 #include "belt_simulation.h"
 
@@ -62,64 +63,6 @@ void rotaterInit(RotaterSystem *system)
     }
 }
 
-static void getInputPosition(
-    const Building *building,
-    int *x,
-    int *y
-)
-{
-    *x = building->x;
-    *y = building->y;
-
-    switch (building->rotation & 3)
-    {
-        case BELT_UP:
-            (*y)++;
-            break;
-
-        case BELT_RIGHT:
-            (*x)--;
-            break;
-
-        case BELT_DOWN:
-            (*y)--;
-            break;
-
-        case BELT_LEFT:
-            (*x)++;
-            break;
-    }
-}
-
-static void getOutputPosition(
-    const Building *building,
-    int *x,
-    int *y
-)
-{
-    *x = building->x;
-    *y = building->y;
-
-    switch (building->rotation & 3)
-    {
-        case BELT_UP:
-            (*y)--;
-            break;
-
-        case BELT_RIGHT:
-            (*x)++;
-            break;
-
-        case BELT_DOWN:
-            (*y)++;
-            break;
-
-        case BELT_LEFT:
-            (*x)--;
-            break;
-    }
-}
-
 static int findItemBelt(
     BeltSystem *belts,
     int x,
@@ -175,7 +118,7 @@ void rotaterUpdate(
             int inputX;
             int inputY;
 
-            getInputPosition(
+            machineGetInputPosition(
                 building,
                 &inputX,
                 &inputY
@@ -216,7 +159,7 @@ void rotaterUpdate(
         int outputX;
         int outputY;
 
-        getOutputPosition(
+        machineGetOutputPosition(
             building,
             &outputX,
             &outputY
