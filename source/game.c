@@ -8,7 +8,7 @@
 
 
 #define GAME_SAVE_MAGIC 0x5A485044u
-#define GAME_SAVE_VERSION 2u
+#define GAME_SAVE_VERSION 3u
 
 typedef struct
 {
