@@ -18,7 +18,8 @@
 #define TILE_CORNER 9
 #define TILE_PLAIN 13
 #define TILE_SHAPE_SOURCE 17
-#define TILE_COLOR_SOURCE 21
+#define TILE_SHAPE_VARIANT_COUNT 4
+#define TILE_COLOR_SOURCE 33
 #define RESOURCE_COLOR_COUNT 7
 #define TILE_SUBTILE_COUNT 4
 
@@ -109,6 +110,54 @@ static void createTerrainTile(
             tile[y * 8 + x] = (u8)color;
         }
     }
+}
+
+static void createShapeResourceTile(
+    u8 *tiles,
+    int tileNumber,
+    int quadrant,
+    int shapeType
+)
+{
+    u8 *tile = tiles + tileNumber * TILE_BYTES;
+
+    for (int y = 0; y < 8; y++)
+        for (int x = 0; x < 8; x++)
+        {
+            int fullX = (quadrant & 1) * 8 + x;
+            int fullY = (quadrant >> 1) * 8 + y;
+            int dx = fullX - 7;
+            int dy = fullY - 7;
+            int ax = dx < 0 ? -dx : dx;
+            int ay = dy < 0 ? -dy : dy;
+            int mark = 0;
+
+            switch (shapeType)
+            {
+                case SHAPE_CIRCLE:
+                    mark = dx * dx + dy * dy <= 49;
+                    break;
+
+                case SHAPE_RECTANGLE:
+                    mark = fullX >= 2 && fullX <= 13 &&
+                           fullY >= 2 && fullY <= 13;
+                    break;
+
+                case SHAPE_WINDMILL:
+                    mark = (ax <= 2 && ay <= 7) ||
+                           (ay <= 2 && ax <= 7);
+                    break;
+
+                case SHAPE_STAR:
+                default:
+                    mark = (ax + ay <= 8) &&
+                           (ax <= 2 || ay <= 2);
+                    break;
+            }
+
+            /* The warm ground patch and its gold shape mark. */
+            tile[y * 8 + x] = mark ? 3 : 7;
+        }
 }
 
 static void createResourceTile(
@@ -522,7 +571,15 @@ static void updateWorldBackground(const GameState *game)
                     worldGetTileType(&game->world, worldX, worldY);
 
                 if (type == WORLD_TILE_SHAPE_SOURCE)
-                    tile = TILE_SHAPE_SOURCE;
+                {
+                    unsigned char resourceIndex = 0;
+                    worldGetResourceAt(
+                        &game->world, worldX, worldY, &resourceIndex);
+                    int shapeVariant =
+                        (resourceIndex % 12) % TILE_SHAPE_VARIANT_COUNT;
+                    tile = TILE_SHAPE_SOURCE +
+                           shapeVariant * TILE_SUBTILE_COUNT;
+                }
                 else if (type == WORLD_TILE_COLOR_SOURCE)
                 {
                     ShapeColor resourceColor = COLOR_RED;
@@ -592,8 +649,17 @@ void renderInit(void)
         createTerrainTile(tiles, TILE_CORNER + quadrant, quadrant, 2);
         createTerrainTile(tiles, TILE_PLAIN + quadrant, quadrant, 3);
 
-        createResourceTile(
-            tiles, TILE_SHAPE_SOURCE + quadrant, 3, quadrant);
+        for (int shapeVariant = 0;
+             shapeVariant < TILE_SHAPE_VARIANT_COUNT;
+             shapeVariant++)
+        {
+            createShapeResourceTile(
+                tiles,
+                TILE_SHAPE_SOURCE +
+                    shapeVariant * TILE_SUBTILE_COUNT + quadrant,
+                quadrant,
+                shapeVariant + 1);
+        }
     }
 
     /* Give each color deposit its own tile set and palette entry. */
