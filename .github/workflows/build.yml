@@ -28,6 +28,16 @@ jobs:
           echo "Total files: $COUNT"
           test "$COUNT" -gt 0
 
+      - name: Install image conversion dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil
+
+      - name: Convert original Hub sprite
+        run: |
+          python3 tools/convert_sprites.py
+          test -s source/hub_sprite.h
+
       - name: Build with BlocksDS
         run: |
           docker run --rm \
