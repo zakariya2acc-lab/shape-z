@@ -134,6 +134,8 @@ int main(void)
                 FRAME_DELTA_TIME
             );
 
+            hubUpdate(&game.hub, &game.belts, &game.items);
+
             extractorUpdate(
                 &game.extractors,
                 &game.world,
@@ -306,19 +308,20 @@ int main(void)
         printf("\n\n    MACHINE: %s",
             buildingNames[selected]);
 
-        printf("\n\n    PRODUCTION LEVEL: %u", gameGetProductionLevel(&game));
-        printf("\n    SHAPES: %u / 50", game.shapes_extracted);
-        printf("\n    COLORS: %u / 25", game.colors_extracted);
-        if (gameGetProductionLevel(&game) == 0)
-            printf("\n    GOAL: EXTRACT 10 SHAPES");
-        else if (gameGetProductionLevel(&game) == 1)
-            printf("\n    GOAL: EXTRACT 10 COLORS");
-        else if (gameGetProductionLevel(&game) == 2)
-            printf("\n    GOAL: 25 SHAPES + 10 COLORS");
-        else if (gameGetProductionLevel(&game) == 3)
-            printf("\n    GOAL: 50 SHAPES + 25 COLORS");
+        printf("\n\n    HUB LEVEL: %u", gameGetHubLevel(&game));
+        printf("\n    DELIVERED: %u SHAPES", game.hub.shapes_delivered);
+        printf("\n    EXTRACTED: %u S / %u C",
+            game.shapes_extracted, game.colors_extracted);
+        if (gameGetHubLevel(&game) == 0)
+            printf("\n    GOAL: DELIVER 10 SHAPES");
+        else if (gameGetHubLevel(&game) == 1)
+            printf("\n    GOAL: DELIVER 25 SHAPES");
+        else if (gameGetHubLevel(&game) == 2)
+            printf("\n    GOAL: DELIVER 50 SHAPES");
+        else if (gameGetHubLevel(&game) == 3)
+            printf("\n    GOAL: DELIVER 100 SHAPES");
         else
-            printf("\n    ALL PRODUCTION GOALS DONE");
+            printf("\n    HUB LEVEL 4 COMPLETE");
 
         printf("\n\n    LEFT / RIGHT: SELECT");
         printf("\n    A: ROTATE");
