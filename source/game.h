@@ -15,6 +15,7 @@
 #include "rotater.h"
 #include "painter.h"
 #include "mixer.h"
+#include "stacker.h"
 
 typedef struct {
     WorldState world;
@@ -32,6 +33,7 @@ typedef struct {
     RotaterSystem rotaters;
     PainterSystem painters;
     MixerSystem mixers;
+    StackerSystem stackers;
 
     unsigned char running;
     unsigned char paused;
