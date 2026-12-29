@@ -4,6 +4,7 @@
 #include "item.h"
 #include "shape.h"
 #include "belt_simulation.h"
+#include "machine_ports.h"
 
 #define EXTRACTOR_INTERVAL_MS 1000
 
@@ -62,35 +63,6 @@ void extractorInit(ExtractorSystem *system)
         system->timers[i].building_id = 0;
         system->timers[i].elapsed_ms = 0;
         system->timers[i].active = 0;
-    }
-}
-
-static void getOutputPosition(
-    const Building *building,
-    int *x,
-    int *y
-)
-{
-    *x = building->x;
-    *y = building->y;
-
-    switch (building->rotation)
-    {
-        case BELT_UP:
-            (*y)--;
-            break;
-
-        case BELT_RIGHT:
-            (*x)++;
-            break;
-
-        case BELT_DOWN:
-            (*y)++;
-            break;
-
-        case BELT_LEFT:
-            (*x)--;
-            break;
     }
 }
 
@@ -169,7 +141,7 @@ void extractorUpdate(
             int outputX;
             int outputY;
 
-            getOutputPosition(
+            machineGetOutputPosition(
                 building,
                 &outputX,
                 &outputY
