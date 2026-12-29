@@ -33,26 +33,41 @@ typedef struct
     unsigned int cumulative_goal;
 } HubOrder;
 
+/* Campaign objectives follow the core Shapez loop:
+   extract, cut, rotate, paint, mix and stack. */
 static const HubOrder hubOrders[] =
 {
     { "SuSuSuSu", "FULL STAR", 10 },
     { "CuCuCuCu", "FULL CIRCLE", 25 },
-    { "CrCrCrCr", "RED CIRCLE", 50 },
-    { "CrCrCrCr:CrCrCrCr", "2-LAYER RED CIRCLE", 100 },
-    { "RuRuRuRu", "FULL RECTANGLE", 150 },
-    { "WuWuWuWu", "FULL WINDMILL", 200 },
-    { "SwSwSwSw", "WHITE STAR", 250 },
-    { "CyCyCyCy:CyCyCyCy", "2-LAYER CYAN CIRCLE", 300 }
+    { "----CuCu", "HALF CIRCLE", 45 },
+    { "RuRuRuRu", "FULL RECTANGLE", 65 },
+    { "RuRu----", "HALF RECTANGLE", 90 },
+    { "CrCrCrCr", "RED CIRCLE", 120 },
+    { "RbRb----", "HALF RED RECTANGLE", 155 },
+    { "CpCpCpCp", "PURPLE CIRCLE", 195 },
+    { "SwSwSwSw", "WHITE STAR", 240 },
+    { "CrCrCrCr:CrCrCrCr", "2-LAYER RED CIRCLE", 290 },
+    { "CyCyCyCy:CyCyCyCy", "2-LAYER CYAN CIRCLE", 345 },
+    { "SwSwSwSw:SwSwSwSw:SwSwSwSw", "3-LAYER WHITE STAR", 405 }
+};
+
+static const HubOrder freeplayOrders[] =
+{
+    { "CrCrCrCr:CrCrCrCr:CrCrCrCr:CrCrCrCr", "4-LAYER RED CIRCLE", 0 },
+    { "CyCyCyCy:CyCyCyCy:CyCyCyCy:CyCyCyCy", "4-LAYER CYAN CIRCLE", 0 },
+    { "WwWwWwWw:WwWwWwWw:WwWwWwWw:WwWwWwWw", "4-LAYER WHITE WINDMILL", 0 },
+    { "RuRuRuRu:RuRuRuRu:RuRuRuRu:RuRuRuRu", "4-LAYER RED RECTANGLE", 0 }
 };
 
 #define HUB_ORDER_COUNT (sizeof(hubOrders) / sizeof(hubOrders[0]))
-#define HUB_ORDER_CYCLE 300u
+#define HUB_FREEPLAY_COUNT (sizeof(freeplayOrders) / sizeof(freeplayOrders[0]))
+#define HUB_CAMPAIGN_TOTAL 405u
+#define HUB_FREEPLAY_GOAL 75u
 
 static unsigned int hubOrderIndex(unsigned int delivered)
 {
-    unsigned int withinCycle = delivered % HUB_ORDER_CYCLE;
     for (unsigned int i = 0; i < HUB_ORDER_COUNT; i++)
-        if (withinCycle < hubOrders[i].cumulative_goal)
+        if (delivered < hubOrders[i].cumulative_goal)
             return i;
     return HUB_ORDER_COUNT - 1;
 }
@@ -62,33 +77,50 @@ static unsigned int hubPreviousGoal(unsigned int index)
     return index == 0 ? 0 : hubOrders[index - 1].cumulative_goal;
 }
 
+static unsigned int hubFreeplayIndex(unsigned int delivered)
+{
+    return ((delivered - HUB_CAMPAIGN_TOTAL) / HUB_FREEPLAY_GOAL) %
+           HUB_FREEPLAY_COUNT;
+}
+
 const char *hubGetTargetCode(unsigned int delivered)
 {
+    if (delivered >= HUB_CAMPAIGN_TOTAL)
+        return freeplayOrders[hubFreeplayIndex(delivered)].code;
     return hubOrders[hubOrderIndex(delivered)].code;
 }
 
 const char *hubGetTargetName(unsigned int delivered)
 {
+    if (delivered >= HUB_CAMPAIGN_TOTAL)
+        return freeplayOrders[hubFreeplayIndex(delivered)].name;
     return hubOrders[hubOrderIndex(delivered)].name;
 }
 
 unsigned int hubGetTaskGoal(unsigned int delivered)
 {
+    if (delivered >= HUB_CAMPAIGN_TOTAL)
+        return HUB_FREEPLAY_GOAL;
+
     unsigned int index = hubOrderIndex(delivered);
     return hubOrders[index].cumulative_goal - hubPreviousGoal(index);
 }
 
 unsigned int hubGetTaskProgress(unsigned int delivered)
 {
-    unsigned int withinCycle = delivered % HUB_ORDER_CYCLE;
+    if (delivered >= HUB_CAMPAIGN_TOTAL)
+        return (delivered - HUB_CAMPAIGN_TOTAL) % HUB_FREEPLAY_GOAL;
+
     unsigned int index = hubOrderIndex(delivered);
-    return withinCycle - hubPreviousGoal(index);
+    return delivered - hubPreviousGoal(index);
 }
 
 unsigned int hubGetTaskLevel(unsigned int delivered)
 {
-    return (delivered / HUB_ORDER_CYCLE) * HUB_ORDER_COUNT +
-           hubOrderIndex(delivered) + 1;
+    if (delivered >= HUB_CAMPAIGN_TOTAL)
+        return HUB_ORDER_COUNT + 1 +
+               (delivered - HUB_CAMPAIGN_TOTAL) / HUB_FREEPLAY_GOAL;
+    return hubOrderIndex(delivered) + 1;
 }
 
 void hubInit(HubState *hub)

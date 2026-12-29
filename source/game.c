@@ -439,30 +439,30 @@ int gameIsBuildingUnlocked(const GameState *game, BuildingType type)
     {
         case BUILDING_EXTRACTOR:
         case BUILDING_BELT:
-        case BUILDING_TRASH:
         case BUILDING_DELETE:
             return 1;
 
-        case BUILDING_TUNNEL:
-            return delivered >= 25;
-
         case BUILDING_CUTTER:
+        case BUILDING_TRASH:
             return delivered >= 10;
 
         case BUILDING_ROTATER:
-            return delivered >= 25;
-
-        case BUILDING_PAINTER:
-            return delivered >= 25 && colors >= 10;
-
-        case BUILDING_MIXER:
-            return delivered >= 50 && colors >= 25;
-
-        case BUILDING_STACKER:
-            return delivered >= 50;
+            return delivered >= 45;
 
         case BUILDING_BALANCER:
-            return delivered >= 100 && colors >= 50;
+            return delivered >= 65;
+
+        case BUILDING_TUNNEL:
+            return delivered >= 90;
+
+        case BUILDING_PAINTER:
+            return delivered >= 120 && colors >= 5;
+
+        case BUILDING_MIXER:
+            return delivered >= 195 && colors >= 20;
+
+        case BUILDING_STACKER:
+            return delivered >= 290;
 
         default:
             return 0;
