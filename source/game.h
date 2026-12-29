@@ -1,3 +1,4 @@
+
 #ifndef GAME_H
 #define GAME_H
 
@@ -6,6 +7,8 @@
 #include "factory.h"
 #include "build.h"
 #include "move.h"
+#include "belt.h"
+#include "belt_path.h"
 
 typedef struct {
     WorldState world;
@@ -13,6 +16,9 @@ typedef struct {
     Factory factory;
     BuildState build;
     MoveState move;
+
+    BeltSystem belts;
+    BeltPath belt_path;
 
     unsigned char running;
     unsigned char paused;
