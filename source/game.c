@@ -64,6 +64,91 @@ void gameStart(GameState *game, int slot)
     game->total_playtime = save->playtime;
 }
 
+
+/* Release machine buffers when their building is deleted. */
+static void gameClearMachineState(GameState *game, unsigned short id)
+{
+    for (int i = 0; i < MAX_EXTRACTORS; i++)
+        if (game->extractors.timers[i].active &&
+            game->extractors.timers[i].building_id == id)
+            game->extractors.timers[i] = (ExtractorTimer){0};
+
+    for (int i = 0; i < MAX_CUTTERS; i++)
+        if (game->cutters.cutters[i].active &&
+            game->cutters.cutters[i].building_id == id)
+        {
+            itemPoolRemove(&game->items, game->cutters.cutters[i].pending_right);
+            itemPoolRemove(&game->items, game->cutters.cutters[i].pending_left);
+            game->cutters.cutters[i] = (CutterState){0};
+        }
+
+    for (int i = 0; i < MAX_ROTATERS; i++)
+        if (game->rotaters.rotaters[i].active &&
+            game->rotaters.rotaters[i].building_id == id)
+        {
+            itemPoolRemove(&game->items, game->rotaters.rotaters[i].pending_item);
+            game->rotaters.rotaters[i] = (RotaterState){0};
+        }
+
+    for (int i = 0; i < MAX_PAINTERS; i++)
+        if (game->painters.painters[i].active &&
+            game->painters.painters[i].building_id == id)
+        {
+            itemPoolRemove(&game->items, game->painters.painters[i].pending_item);
+            game->painters.painters[i] = (PainterState){0};
+        }
+
+    for (int i = 0; i < MAX_MIXERS; i++)
+        if (game->mixers.mixers[i].active &&
+            game->mixers.mixers[i].building_id == id)
+        {
+            itemPoolRemove(&game->items, game->mixers.mixers[i].pending_item);
+            game->mixers.mixers[i] = (MixerState){0};
+        }
+
+    for (int i = 0; i < MAX_STACKERS; i++)
+        if (game->stackers.stackers[i].active &&
+            game->stackers.stackers[i].building_id == id)
+        {
+            itemPoolRemove(&game->items, game->stackers.stackers[i].pending_item);
+            game->stackers.stackers[i] = (StackerState){0};
+        }
+
+    for (int i = 0; i < MAX_BALANCERS; i++)
+        if (game->balancers.balancers[i].active &&
+            game->balancers.balancers[i].building_id == id)
+        {
+            itemPoolRemove(&game->items, game->balancers.balancers[i].pending_item);
+            game->balancers.balancers[i] = (BalancerState){0};
+        }
+}
+
+int gameDeleteBuildingAt(GameState *game, int x, int y)
+{
+    if (game == 0 || !worldIsInside(x, y))
+        return 0;
+
+    int building_index = factoryFindAt(&game->factory, x, y);
+    if (building_index >= 0)
+    {
+        unsigned short id = game->factory.buildings[building_index].id;
+        gameClearMachineState(game, id);
+        return factoryDeleteAt(&game->factory, x, y);
+    }
+
+    for (int i = 0; i < MAX_BELT_SEGMENTS; i++)
+    {
+        BeltSegment *segment = &game->belts.segments[i];
+        if (segment->active && segment->x == x && segment->y == y)
+        {
+            itemPoolRemove(&game->items, segment->item_id);
+            return beltRemove(&game->belts, x, y);
+        }
+    }
+
+    return 0;
+}
+
 void gamePause(GameState *game)
 {
     if (game == 0)
