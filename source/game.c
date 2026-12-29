@@ -443,6 +443,7 @@ int gameIsBuildingUnlocked(const GameState *game, BuildingType type)
     {
         case BUILDING_EXTRACTOR:
         case BUILDING_BELT:
+        case BUILDING_TRASH:
         case BUILDING_DELETE:
             return 1;
 
