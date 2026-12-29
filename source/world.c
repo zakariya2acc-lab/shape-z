@@ -27,8 +27,8 @@ void worldInit(WorldState *world, unsigned int seed)
     if (world == 0) return;
     world->seed = seed;
     /* Frame the starting star deposit and Hub together on screen. */
-    world->camera.x = WORLD_WIDTH / 2 - 4;
-    world->camera.y = WORLD_HEIGHT / 2 - 4;
+    world->camera.x = WORLD_WIDTH / 2;
+    world->camera.y = WORLD_HEIGHT / 2;
     world->zoom = 1;
 }
 
@@ -50,13 +50,13 @@ static int findResourcePatch(const WorldState *world, int x, int y,
         /* Place one shape patch and one color patch beside the starting Hub. */
         if (i == 11)
         {
-            centerX = 120 + (int)(jitter % 5) - 2;
-            centerY = 122 + (int)((jitter >> 8) % 5) - 2;
+            centerX = 122 + (int)(jitter % 3) - 1;
+            centerY = 128 + (int)((jitter >> 8) % 3) - 1;
         }
         else if (i == 12)
         {
-            centerX = 134 + (int)(jitter % 5) - 2;
-            centerY = 134 + (int)((jitter >> 8) % 5) - 2;
+            centerX = 133 + (int)(jitter % 3) - 1;
+            centerY = 128 + (int)((jitter >> 8) % 3) - 1;
         }
 
         if (x >= centerX - 2 && x <= centerX + 2 &&
