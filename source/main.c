@@ -294,7 +294,12 @@ int main(void)
         printf("\n    A: ROTATE");
         printf("\n    B: CANCEL");
 
-        if (selected == 1)
+        if (selected == 8)
+        {
+            printf("\n\n    DELETE MODE");
+            printf("\n    TAP BUILDING OR BELT");
+        }
+        else if (selected == 1)
         {
             printf("\n\n    BELT PATH MODE");
             printf("\n    HOLD AND DRAG");
