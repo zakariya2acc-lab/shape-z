@@ -54,7 +54,7 @@ void hubInit(HubState *hub)
         return;
 
     hub->shapes_delivered = 0;
-    hub->shapes_rejected = 0;
+    hub->items_rejected = 0;
 }
 
 /*
@@ -111,7 +111,7 @@ void hubUpdate(HubState *hub, BeltSystem *belts, ItemPool *items)
             if (accepted)
                 hub->shapes_delivered++;
             else
-                hub->shapes_rejected++;
+                hub->items_rejected++;
         }
     }
 }
