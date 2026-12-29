@@ -8,6 +8,7 @@
 #include "belt_simulation.h"
 #include "world.h"
 #include "hub.h"
+#include "shape_code.h"
 
 #define TILE_BYTES 64
 #define MAP_WIDTH 32
@@ -33,6 +34,8 @@
 
 static int factoryBg;
 static u16 *hubGfx;
+static u16 *hubTargetGfx;
+static char lastHubTargetCode[40];
 static u16 *trashGfx;
 static u16 *trashPreviewGfx;
 static u16 *tunnelGfx[4];
@@ -623,8 +626,17 @@ void renderInit(void)
     videoSetMode(MODE_0_2D);
     videoSetModeSub(MODE_0_2D);
 
+    vramSetBankB(VRAM_B_MAIN_SPRITE);
     vramSetBankC(VRAM_C_SUB_BG);
     vramSetBankD(VRAM_D_SUB_SPRITE);
+
+    oamInit(&oamMain, SpriteMapping_Bmp_1D_128, false);
+    hubTargetGfx = oamAllocateGfx(
+        &oamMain,
+        SpriteSize_32x32,
+        SpriteColorFormat_Bmp
+    );
+    lastHubTargetCode[0] = '\0';
 
     factoryBg = bgInitSub(
         2,
@@ -739,6 +751,69 @@ void renderInit(void)
     bgShow(factoryBg);
 }
 
+static void drawHubTarget(const GameState *game)
+{
+    if (game == NULL || hubTargetGfx == NULL)
+        return;
+
+    const char *code = hubGetTargetCode(game->hub.shapes_delivered);
+    if (code == NULL)
+        return;
+
+    if (strcmp(code, lastHubTargetCode) != 0)
+    {
+        ShapeData target;
+        if (!shapeParseCode(code, &target))
+            return;
+
+        for (int i = 0; i < 32 * 32; i++)
+            hubTargetGfx[i] = 0;
+
+        /* 32x32 display: four 16x16 quadrants and nested layers. */
+        for (int layer = 0; layer < target.layer_count; layer++)
+        {
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 32; x++)
+                {
+                    int quadrant = (y / 16) * 2 + (x / 16);
+                    int localX = (x & 15) / 2;
+                    int localY = (y & 15) / 2;
+                    const ShapePart *part =
+                        &target.layer[layer].part[quadrant];
+
+                    if (part->shape != SHAPE_NONE &&
+                        shapePixelInside(
+                            part->shape, localX, localY, layer))
+                    {
+                        hubTargetGfx[y * 32 + x] =
+                            getOpaqueItemColor(part->color);
+                    }
+                }
+        }
+
+        strncpy(lastHubTargetCode, code, sizeof(lastHubTargetCode) - 1);
+        lastHubTargetCode[sizeof(lastHubTargetCode) - 1] = '\0';
+    }
+
+    oamSet(
+        &oamMain,
+        0,
+        216,
+        154,
+        0,
+        15,
+        SpriteSize_32x32,
+        SpriteColorFormat_Bmp,
+        hubTargetGfx,
+        -1,
+        false,
+        false,
+        false,
+        false,
+        false
+    );
+}
+
 void renderFactory(const GameState *game)
 {
     if (game == NULL || factoryMap == NULL)
@@ -751,6 +826,7 @@ void renderFactory(const GameState *game)
     );
 
     updateWorldBackground(game);
+    drawHubTarget(game);
 
     /* Keep the Hub sprite anchored to its world tile as the camera moves. */
     if (hubGfx != NULL)
@@ -1205,5 +1281,6 @@ void renderControls(const GameState *game)
 void renderUpdate(void)
 {
     bgUpdate();
+    oamUpdate(&oamMain);
     oamUpdate(&oamSub);
 }
