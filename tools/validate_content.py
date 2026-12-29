@@ -78,8 +78,8 @@ def main() -> int:
     }
     for machine, first_needed in unlock_checks.items():
         match = re.search(
-            rf"case {machine}:\\s*(?:case [A-Z_]+:\\s*)*"
-            rf"return delivered >= (\\d+)",
+            rf"case {machine}:\s*(?:case [A-Z_]+:\s*)*"
+            rf"return delivered >= (\d+)",
             game_source,
         )
         if match is None:
