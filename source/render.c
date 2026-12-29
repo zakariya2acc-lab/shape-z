@@ -90,7 +90,7 @@ static void createTerrainTile(
     int variant
 )
 {
-    static const unsigned char basePalette[4] = {1, 5, 6, 7};
+    static const unsigned char basePalette[4] = {1, 5, 6, 2};
     u8 *tile = tiles + tileNumber * TILE_BYTES;
     int base = basePalette[variant & 3];
     int offsetX = (quadrant & 1) * 8;
@@ -169,7 +169,7 @@ static void createShapeResourceTile(
             }
 
             /* The warm ground patch and its gold shape mark. */
-            tile[y * 8 + x] = mark ? 3 : 7;
+            tile[y * 8 + x] = mark ? 3 : 5;
         }
 }
 
@@ -712,12 +712,12 @@ void renderInit(void)
     }
 
     BG_PALETTE_SUB[0] = RGB15(1, 2, 4);
-    BG_PALETTE_SUB[1] = RGB15(5, 8, 15);      /* blue slate */
+    BG_PALETTE_SUB[1] = RGB15(13, 15, 18);     /* neutral slate */
     BG_PALETTE_SUB[2] = RGB15(20, 22, 26);    /* grid edges */
     BG_PALETTE_SUB[3] = RGB15(31, 23, 3);     /* shape deposit gold */
-    BG_PALETTE_SUB[5] = RGB15(7, 16, 12);     /* green-grey ground */
-    BG_PALETTE_SUB[6] = RGB15(19, 11, 6);     /* warm earth */
-    BG_PALETTE_SUB[7] = RGB15(12, 9, 19);     /* violet slate */
+    BG_PALETTE_SUB[5] = RGB15(13, 19, 13);    /* visible green ground */
+    BG_PALETTE_SUB[6] = RGB15(22, 16, 9);    /* warm earth */
+    BG_PALETTE_SUB[7] = RGB15(17, 18, 18);   /* neutral dark stone */
 
     oamInit(
         &oamSub,
