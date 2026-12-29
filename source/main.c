@@ -45,40 +45,51 @@ static void addBeltPathPoint(
     int screenY
 )
 {
-    WorldPosition position;
+    WorldPosition target;
 
     if (!worldScreenToCell(
         &game->world,
         screenX,
         screenY,
-        &position))
+        &target))
         return;
 
     if (game->belt_path.length == 0)
     {
         beltPathAddCell(
             &game->belt_path,
-            position.x,
-            position.y
+            target.x,
+            target.y
         );
-
         return;
     }
 
-    WorldPosition *last =
-        &game->belt_path.cells[
-            game->belt_path.length - 1
-        ];
+    WorldPosition current =
+        game->belt_path.cells[game->belt_path.length - 1];
 
-    if (last->x == position.x &&
-        last->y == position.y)
-        return;
+    /* Fill skipped cells between stylus samples so fast drags
+       still create a continuous orthogonal belt path. */
+    while (current.x != target.x)
+    {
+        current.x += (target.x > current.x) ? 1 : -1;
 
-    beltPathAddCell(
-        &game->belt_path,
-        position.x,
-        position.y
-    );
+        if (!beltPathAddCell(
+            &game->belt_path,
+            current.x,
+            current.y))
+            return;
+    }
+
+    while (current.y != target.y)
+    {
+        current.y += (target.y > current.y) ? 1 : -1;
+
+        if (!beltPathAddCell(
+            &game->belt_path,
+            current.x,
+            current.y))
+            return;
+    }
 }
 
 int main(void)
