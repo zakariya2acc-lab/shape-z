@@ -242,7 +242,8 @@ int main(void)
                 {
                     beltPathBuild(
                         &game.belt_path,
-                        &game.belts
+                        &game.belts,
+                        &game.factory
                     );
                 }
 
