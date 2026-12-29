@@ -18,6 +18,7 @@ typedef struct
 void hubInit(HubState *hub);
 void hubUpdate(HubState *hub, BeltSystem *belts, ItemPool *items);
 const char *hubGetTargetCode(unsigned int delivered);
+const char *hubGetTargetName(unsigned int delivered);
 unsigned int hubGetTaskGoal(unsigned int delivered);
 
 #endif
