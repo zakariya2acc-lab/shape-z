@@ -455,7 +455,7 @@ int main(void)
             hubGetTaskGoal(game.hub.shapes_delivered));
         printf("\n    TARGET: %s",
             hubGetTargetCode(game.hub.shapes_delivered));
-        printf("\n    REJECTED: %u", game.hub.shapes_rejected);
+        printf("\n    REJECTED: %u ITEMS", game.hub.items_rejected);
         printf("\n    EXTRACTED: %u S / %u C",
             game.shapes_extracted, game.colors_extracted);
         if (gameGetHubLevel(&game) == 0)
