@@ -351,6 +351,7 @@ int main(void)
                     &game.move,
                     &game.factory,
                     &game.belts,
+                    &game.world,
                     position.x,
                     position.y
                 );
