@@ -654,7 +654,7 @@ int main(void)
             printf(" LEFT/RIGHT: TOOLS\n");
             printf(" A: ROTATE  B: CANCEL\n");
             printf(" 2x DOWN: MAP / 2x UP: TOOLS\n");
-            printf(" Y: UPGRADES  X/B: CLOSE\n");
+            printf(" Y: UPGRADES  R/B: CLOSE\n");
             printf(" START: SAVE  SELECT: PAUSE\n");
         }
         else if (upgradeMenu)
