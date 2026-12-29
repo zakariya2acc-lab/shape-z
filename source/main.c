@@ -184,6 +184,7 @@ int main(void)
     int downTapWindow = 0;
     int pendingMapUp = 0;
     int upgradeMenu = 0;
+    int helpMenu = 0;
     int selectedUpgrade = 0;
     unsigned int processorTimer = 0;
     unsigned int colorProcessorTimer = 0;
@@ -364,7 +365,16 @@ int main(void)
          */
         int controlChanged = 0;
         if ((input.pressed & KEY_Y) && controlScreen == 0)
+        {
             upgradeMenu = !upgradeMenu;
+            helpMenu = 0;
+        }
+
+        if ((input.pressed & KEY_X) && controlScreen == 0)
+        {
+            helpMenu = !helpMenu;
+            upgradeMenu = 0;
+        }
 
         if (upTapWindow > 0) upTapWindow--;
         if (downTapWindow > 0) downTapWindow--;
@@ -396,6 +406,7 @@ int main(void)
                 {
                     controlScreen = 1;
                     upgradeMenu = 0;
+                    helpMenu = 0;
                     controlChanged = 1;
                     downTapWindow = 0;
                     upTapWindow = 0;
@@ -621,7 +632,32 @@ int main(void)
         consoleSelect(&topConsole);
         consoleClear();
 
-        if (upgradeMenu)
+        if (helpMenu)
+        {
+            printf(" SHAPEZ DSi / FIELD GUIDE\\n");
+            printf("------------------------\\n");
+            printf(" START YOUR FACTORY\\n");
+            printf(" 1. Select EXTRACTOR.\\n");
+            printf(" 2. Place it on GOLD STAR\\n");
+            printf("    deposit, left of HUB.\\n");
+            printf(" 3. Press A to face HUB.\\n");
+            printf(" 4. Draw a BELT to HUB.\\n");
+            printf(" 5. RED deposit on right\\n");
+            printf("    gives paint colour.\\n");
+            printf("------------------------\\n");
+            printf(" HUB accepts exact target.\\n");
+            printf(" Wrong items are rejected.\\n");
+            printf(" PAINTER: shape + colour.\\n");
+            printf(" CUTTER: split a shape.\\n");
+            printf(" STACKER: add a layer.\\n");
+            printf("------------------------\\n");
+            printf(" LEFT/RIGHT: TOOLS\\n");
+            printf(" A: ROTATE  B: CANCEL\\n");
+            printf(" 2x DOWN: MAP / 2x UP: TOOLS\\n");
+            printf(" Y: UPGRADES  X/B: CLOSE\\n");
+            printf(" START: SAVE  SELECT: PAUSE\\n");
+        }
+        else if (upgradeMenu)
         {
             static const char *upgradeNames[GAME_UPGRADE_COUNT] = {
                 "BELT SPEED",
