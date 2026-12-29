@@ -17,6 +17,7 @@ typedef enum {
     BUILDING_STACKER,
     BUILDING_BALANCER,
     BUILDING_TRASH,
+    BUILDING_TUNNEL,
     BUILDING_DELETE
 } BuildingType;
 
