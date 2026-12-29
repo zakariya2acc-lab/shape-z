@@ -19,6 +19,7 @@ void gameInit(GameState *game)
     cutterInit(&game->cutters);
     rotaterInit(&game->rotaters);
     painterInit(&game->painters);
+    mixerInit(&game->mixers);
 
     game->running = 0;
     game->paused = 0;
@@ -52,6 +53,7 @@ void gameStart(GameState *game, int slot)
     cutterInit(&game->cutters);
     rotaterInit(&game->rotaters);
     painterInit(&game->painters);
+    mixerInit(&game->mixers);
 
     game->running = 1;
     game->paused = 0;
