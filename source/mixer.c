@@ -28,6 +28,7 @@ static MixerState *getMixer(
             state->building_id = building_id;
             state->first_color = COLOR_NONE;
             state->pending_item = 0;
+            state->first_input = 0;
             state->has_first_color = 0;
             state->active = 1;
             return state;
@@ -47,6 +48,7 @@ void mixerInit(MixerSystem *system)
         system->mixers[i].building_id = 0;
         system->mixers[i].first_color = COLOR_NONE;
         system->mixers[i].pending_item = 0;
+        system->mixers[i].first_input = 0;
         system->mixers[i].has_first_color = 0;
         system->mixers[i].active = 0;
     }
@@ -159,6 +161,7 @@ void mixerUpdate(
                 &receivedColor))
             {
                 state->first_color = receivedColor;
+                state->first_input = 1;
                 state->has_first_color = 1;
             }
             else if (takeColor(
@@ -167,6 +170,7 @@ void mixerUpdate(
                 &receivedColor))
             {
                 state->first_color = receivedColor;
+                state->first_input = 2;
                 state->has_first_color = 1;
             }
         }
@@ -174,17 +178,27 @@ void mixerUpdate(
         if (!state->has_first_color)
             continue;
 
-        if (!takeColor(
-            belts, items,
-            input1X, input1Y,
-            &receivedColor))
+        int secondReceived = 0;
+
+        if (state->first_input == 1)
         {
-            if (!takeColor(
+            secondReceived = takeColor(
                 belts, items,
                 input2X, input2Y,
-                &receivedColor))
-                continue;
+                &receivedColor
+            );
         }
+        else
+        {
+            secondReceived = takeColor(
+                belts, items,
+                input1X, input1Y,
+                &receivedColor
+            );
+        }
+
+        if (!secondReceived)
+            continue;
 
         ShapeColor mixed = shapeMixColors(
             state->first_color,
@@ -204,6 +218,7 @@ void mixerUpdate(
         state->pending_item = newID;
         state->has_first_color = 0;
         state->first_color = COLOR_NONE;
+        state->first_input = 0;
 
         if (beltInsertItem(
             belts,
