@@ -142,7 +142,7 @@ int buildCommit(
     const BeltSystem *belts
 )
 {
-    if (build == 0 || factory == 0 || belts == 0)
+    if (build == 0 || world == 0 || factory == 0 || belts == 0)
         return 0;
 
     if (!build->active ||
@@ -157,7 +157,7 @@ int buildCommit(
         build->selected_type,
         build->preview_position.x,
         build->preview_position.y,
-        build->rotation))
+        build->rotation,\n        world))
     {
         build->preview_valid = 0;
         return 0;
