@@ -110,7 +110,6 @@ static void getOutputPositions(
 }
 
 static int sendOutput(
-    ItemPool *items,
     BeltSystem *belts,
     unsigned int item_id,
     int x,
@@ -120,10 +119,7 @@ static int sendOutput(
     if (item_id == 0)
         return 1;
 
-    if (!beltInsertItem(belts, x, y, item_id))
-        return 0;
-
-    return 1;
+    return beltInsertItem(belts, x, y, item_id);
 }
 
 void cutterUpdate(
@@ -199,8 +195,10 @@ void cutterUpdate(
             BeltSegment *input =
                 &belts->segments[inputIndex];
 
+            unsigned int source_id = input->item_id;
+
             Item *source =
-                itemPoolGet(items, input->item_id);
+                itemPoolGet(items, source_id);
 
             if (source != 0 &&
                 source->type == ITEM_SHAPE)
@@ -225,21 +223,24 @@ void cutterUpdate(
                     rightItem.data.shape = rightShape;
                     leftItem.data.shape = leftShape;
 
+                    unsigned int right_id =
+                        items->next_item_id;
+
                     int rightCreated =
                         itemPoolCreate(items, &rightItem);
+
+                    unsigned int left_id =
+                        items->next_item_id;
 
                     int leftCreated =
                         itemPoolCreate(items, &leftItem);
 
                     if (rightCreated && leftCreated)
                     {
-                        state->pending_right =
-                            items->next_item_id - 2;
+                        state->pending_right = right_id;
+                        state->pending_left = left_id;
 
-                        state->pending_left =
-                            items->next_item_id - 1;
-
-                        itemPoolRemove(items, source->id);
+                        itemPoolRemove(items, source_id);
 
                         input->item_id = 0;
                         input->progress = 0;
@@ -247,16 +248,10 @@ void cutterUpdate(
                     else
                     {
                         if (rightCreated)
-                            itemPoolRemove(
-                                items,
-                                items->next_item_id - 1
-                            );
+                            itemPoolRemove(items, right_id);
 
                         if (leftCreated)
-                            itemPoolRemove(
-                                items,
-                                items->next_item_id - 1
-                            );
+                            itemPoolRemove(items, left_id);
                     }
                 }
             }
@@ -282,7 +277,6 @@ void cutterUpdate(
         if (state->pending_right != 0)
         {
             if (sendOutput(
-                items,
                 belts,
                 state->pending_right,
                 rightX,
@@ -295,7 +289,6 @@ void cutterUpdate(
         if (state->pending_left != 0)
         {
             if (sendOutput(
-                items,
                 belts,
                 state->pending_left,
                 leftX,
