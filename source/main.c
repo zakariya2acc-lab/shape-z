@@ -532,8 +532,10 @@ int main(void)
         printf(" HUB LEVEL: %u\\n", gameGetHubLevel(&game));
         printf(" ORDER: %s\\n", hubGetTargetName(game.hub.shapes_delivered));
         printf(" CODE: %s\\n", hubGetTargetCode(game.hub.shapes_delivered));
-        printf(" DELIVERED: %u / %u\\n", game.hub.shapes_delivered,
+        printf(" ORDER PROGRESS: %u / %u\\n",
+            hubGetTaskProgress(game.hub.shapes_delivered),
             hubGetTaskGoal(game.hub.shapes_delivered));
+        printf(" TOTAL ACCEPTED: %u\\n", game.hub.shapes_delivered);
         printf(" REJECTED: %u\\n", game.hub.items_rejected);
         printf("--------------------------------\\n");
         printf(" EXTRACTED SHAPES: %u\\n", game.shapes_extracted);
