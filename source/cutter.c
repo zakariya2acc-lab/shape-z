@@ -1,6 +1,7 @@
 
 #include "cutter.h"
 
+#include "machine_ports.h"
 #include "shape_operations.h"
 #include "belt_simulation.h"
 
@@ -63,82 +64,6 @@ void cutterInit(CutterSystem *system)
     }
 }
 
-static void getInputPosition(
-    const Building *building,
-    int *x,
-    int *y
-)
-{
-    *x = building->x;
-    *y = building->y;
-
-    switch (building->rotation & 3)
-    {
-        case BELT_UP:
-            (*y)++;
-            break;
-
-        case BELT_RIGHT:
-            (*x)--;
-            break;
-
-        case BELT_DOWN:
-            (*y)--;
-            break;
-
-        case BELT_LEFT:
-            (*x)++;
-            break;
-    }
-}
-
-static void getOutputPositions(
-    const Building *building,
-    int *rightX,
-    int *rightY,
-    int *leftX,
-    int *leftY
-)
-{
-    switch (building->rotation & 3)
-    {
-        case BELT_UP:
-            *rightX = building->x;
-            *rightY = building->y - 1;
-            *leftX = building->x + 1;
-            *leftY = building->y - 1;
-            break;
-
-        case BELT_RIGHT:
-            *rightX = building->x + 1;
-            *rightY = building->y;
-            *leftX = building->x + 1;
-            *leftY = building->y + 1;
-            break;
-
-        case BELT_DOWN:
-            *rightX = building->x;
-            *rightY = building->y + 1;
-            *leftX = building->x + 1;
-            *leftY = building->y + 1;
-            break;
-
-        case BELT_LEFT:
-            *rightX = building->x - 1;
-            *rightY = building->y;
-            *leftX = building->x - 1;
-            *leftY = building->y + 1;
-            break;
-
-        default:
-            *rightX = building->x;
-            *rightY = building->y - 1;
-            *leftX = building->x + 1;
-            *leftY = building->y - 1;
-            break;
-    }
-}
-
 void cutterUpdate(
     CutterSystem *system,
     const Factory *factory,
@@ -170,7 +95,7 @@ void cutterUpdate(
         int inputX;
         int inputY;
 
-        getInputPosition(
+        machineGetInputPosition(
             building,
             &inputX,
             &inputY
@@ -270,7 +195,7 @@ void cutterUpdate(
         int leftX;
         int leftY;
 
-        getOutputPositions(
+        machineGetDualOutputPositions(
             building,
             &rightX,
             &rightY,
