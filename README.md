@@ -24,9 +24,9 @@ A Nintendo DS / DSi homebrew factory-building game inspired by Shapez.
 | Double-tap Up | Return to upper-screen tool controls |
 | Upper-screen mode: Left / Right | Select tool |
 | Lower-screen mode: D-pad | Pan the world camera |
-| A | Rotate selected machine orientation |
+| Upper-screen mode: A | Rotate selected machine orientation |
 | X while Rotater is selected | Cycle CW / CCW / 180-degree processing mode |
-| B | Cancel current tool action |
+| B | Cancel tool action; in map mode, recenter on the Hub |
 | Stylus tap | Place a machine |
 | Stylus drag with Belt selected | Draw a belt path |
 | Stylus tap with Delete selected | Delete a machine or belt |
@@ -34,11 +34,13 @@ A Nintendo DS / DSi homebrew factory-building game inspired by Shapez.
 | Stylus drag with Move selected | Move a machine |
 | Start | Save the current slot |
 | Y | Open the upgrade panel; spend one Hub reward token per level |
+| R | Open / close the in-game field guide |
 | Left / Right in upgrades | Select a speed category |
 | A in upgrades | Buy the selected upgrade |
 | Select | Pause / resume the factory |
 | A / B while paused | Resume |
 | X while paused | Save the current slot |
+| X on the save-slot menu | Delete the selected save slot |
 
 ## Save support
 
