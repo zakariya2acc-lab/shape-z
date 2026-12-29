@@ -12,9 +12,12 @@
 typedef struct
 {
     unsigned int shapes_delivered;
+    unsigned int shapes_rejected;
 } HubState;
 
 void hubInit(HubState *hub);
 void hubUpdate(HubState *hub, BeltSystem *belts, ItemPool *items);
+const char *hubGetTargetCode(unsigned int delivered);
+unsigned int hubGetTaskGoal(unsigned int delivered);
 
 #endif
