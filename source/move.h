@@ -3,6 +3,7 @@
 
 #include "factory.h"
 #include "world.h"
+#include "belt.h"
 
 typedef struct {
     int original_x;
@@ -33,6 +34,7 @@ int moveBegin(
 int moveUpdate(
     MoveState *move,
     const Factory *factory,
+    const BeltSystem *belts,
     int worldX,
     int worldY
 );
