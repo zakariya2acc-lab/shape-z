@@ -252,30 +252,45 @@ int main(void)
             autosaveTimer = 0;
         }
 
-        if (input.pressed & KEY_RIGHT)
+        /* Hold L and use the D-pad to pan around the 256x256 world. */
+        if (input.held & KEY_L)
         {
-            selected++;
-
-            if (selected >= BUILDING_TYPE_COUNT)
-                selected = 0;
-
-            if (selected != 8)
-                buildSelect(&game.build, buildingTypes[selected]);
-
-            beltPathClear(&game.belt_path);
+            if (input.pressed & KEY_LEFT)
+                worldMoveCamera(&game.world, -4, 0);
+            if (input.pressed & KEY_RIGHT)
+                worldMoveCamera(&game.world, 4, 0);
+            if (input.pressed & KEY_UP)
+                worldMoveCamera(&game.world, 0, -4);
+            if (input.pressed & KEY_DOWN)
+                worldMoveCamera(&game.world, 0, 4);
         }
-
-        if (input.pressed & KEY_LEFT)
+        else
         {
-            selected--;
+            if (input.pressed & KEY_RIGHT)
+            {
+                selected++;
 
-            if (selected < 0)
-                selected = BUILDING_TYPE_COUNT - 1;
+                if (selected >= BUILDING_TYPE_COUNT)
+                    selected = 0;
 
-            if (selected != 8)
-                buildSelect(&game.build, buildingTypes[selected]);
+                if (selected != 8)
+                    buildSelect(&game.build, buildingTypes[selected]);
 
-            beltPathClear(&game.belt_path);
+                beltPathClear(&game.belt_path);
+            }
+
+            if (input.pressed & KEY_LEFT)
+            {
+                selected--;
+
+                if (selected < 0)
+                    selected = BUILDING_TYPE_COUNT - 1;
+
+                if (selected != 8)
+                    buildSelect(&game.build, buildingTypes[selected]);
+
+                beltPathClear(&game.belt_path);
+            }
         }
 
         if ((input.pressed & KEY_A) && selected != 8)
@@ -421,6 +436,7 @@ int main(void)
         }
 
         printf("\n\n    LEFT / RIGHT: SELECT");
+        printf("\n    L + D-PAD: MOVE MAP");
         printf("\n    A: ROTATE");
         printf("\n    B: CANCEL");
         printf("\n    START: SAVE GAME");
