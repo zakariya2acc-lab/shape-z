@@ -6,6 +6,7 @@
 #include "game.h"
 #include "input.h"
 #include "belt_path_build.h"
+#include "belt_simulation.h"
 
 static PrintConsole topConsole;
 
@@ -34,6 +35,7 @@ static const char *buildingNames[] =
 };
 
 #define BUILDING_TYPE_COUNT 8
+#define FRAME_DELTA_TIME 16
 
 static void addBeltPathPoint(
     GameState *game,
@@ -110,6 +112,15 @@ int main(void)
         swiWaitForVBlank();
 
         inputUpdate(&input);
+
+        if (game.running && !game.paused)
+        {
+            beltUpdate(
+                &game.belts,
+                &game.items,
+                FRAME_DELTA_TIME
+            );
+        }
 
         if (input.pressed & KEY_RIGHT)
         {
