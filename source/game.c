@@ -447,6 +447,9 @@ int gameIsBuildingUnlocked(const GameState *game, BuildingType type)
         case BUILDING_DELETE:
             return 1;
 
+        case BUILDING_TUNNEL:
+            return delivered >= 25;
+
         case BUILDING_CUTTER:
             return delivered >= 10;
 
