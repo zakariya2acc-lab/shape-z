@@ -594,10 +594,10 @@ int main(void)
         }
         else if (selected == 0)
         {
-            printf(" GOLD PATCH LEFT: STAR SHAPES\n");
-            printf(" RED PATCH RIGHT: COLOUR\n");
-            printf(" ROTATE EXTRACTOR RIGHT TO HUB\n");
-            printf(" DRAW BELT FROM OUTLET TO HUB\n");
+            printf(" GOLD LEFT: STAR SHAPE SOURCE\n");
+            printf(" RED RIGHT: COLOUR SOURCE\n");
+            printf(" A ROTATE: OUTPUT RIGHT TO HUB\n");
+            printf(" RED OUTPUT LEFT TO PAINTER\n");
         }
         else if (selected == 8)
         {
@@ -609,6 +609,18 @@ int main(void)
             printf(" PLACE TWO TUNNEL ENDS\n");
             printf(" CONNECT BELT TO EACH PORT\n");
         }
+        else if (selected == 2)
+            printf(" CUTTER: 1 INPUT / 2 OUTPUTS\n");
+        else if (selected == 3)
+            printf(" ROTATER: SHAPE IN / ROTATED OUT\n");
+        else if (selected == 4)
+            printf(" PAINTER: SHAPE + COLOUR INPUTS\n");
+        else if (selected == 5)
+            printf(" MIXER: TWO COLOURS IN / MIXED OUT\n");
+        else if (selected == 6)
+            printf(" STACKER: TWO SHAPES IN / LAYERS OUT\n");
+        else if (selected == 7)
+            printf(" BALANCER: TWO INPUTS / TWO OUTPUTS\n");
         else if (selected == TOOL_DELETE_INDEX)
             printf(" TAP MACHINE OR BELT TO DELETE\n");
         else if (selected == TOOL_MOVE_INDEX)
