@@ -439,39 +439,6 @@ static const Item *findRenderItem(
     return NULL;
 }
 
-static int getItemColor(const Item *item)
-{
-    if (item == NULL)
-        return COLOR_WHITE;
-
-    if (item->type == ITEM_COLOR)
-        return (int)item->data.color;
-
-    if (item->type != ITEM_SHAPE)
-        return COLOR_WHITE;
-
-    for (int layer = 0;
-         layer < item->data.shape.layer_count;
-         layer++)
-    {
-        for (int part = 0; part < SHAPE_QUADRANTS; part++)
-        {
-            const ShapePart *shapePart =
-                &item->data.shape.layer[layer].part[part];
-
-            if (shapePart->shape != SHAPE_NONE)
-            {
-                int color = shapePart->color;
-
-                if (color >= 0 && color < ITEM_COLOR_COUNT)
-                    return color;
-            }
-        }
-    }
-
-    return COLOR_WHITE;
-}
-
 /*
  * Draw the visible section of the world.
  * Each tile is selected from the world seed and
@@ -815,13 +782,6 @@ void renderFactory(const GameState *game)
         if (item == NULL)
             continue;
 
-        u16 *gfx = itemGfx[itemSpriteCount];
-
-        if (gfx == NULL)
-            continue;
-
-        renderItemPixels(item, gfx);
-
         int screenX =
             128 + (belt->x - game->world.camera.x) * 16;
 
@@ -858,6 +818,12 @@ void renderFactory(const GameState *game)
             screenX + 16 <= 0 ||
             screenY + 16 <= 0)
             continue;
+
+        u16 *gfx = itemGfx[itemSpriteCount];
+        if (gfx == NULL)
+            continue;
+
+        renderItemPixels(item, gfx);
 
         oamSet(
             &oamSub,
