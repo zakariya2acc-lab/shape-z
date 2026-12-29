@@ -2,6 +2,7 @@
 #include "game.h"
 
 #include <fat.h>
+#include <nds/system_counter.h>
 #include <stddef.h>
 #include <stdio.h>
 
@@ -52,6 +53,22 @@ static unsigned int gameSaveChecksum(const unsigned char *data, unsigned int siz
         hash *= 16777619u;
     }
     return hash;
+}
+
+static unsigned int gameGenerateSeed(int slot)
+{
+    unsigned long long ticks = systemCounterGetTicks();
+    unsigned int seed = (unsigned int)ticks ^
+                        (unsigned int)(ticks >> 32) ^
+                        ((unsigned int)(slot + 1) * 0x9E3779B9u);
+
+    seed ^= seed >> 16;
+    seed *= 0x7FEB352Du;
+    seed ^= seed >> 15;
+    seed *= 0x846CA68Bu;
+    seed ^= seed >> 16;
+
+    return seed == 0 ? 1u : seed;
 }
 
 static void gameScanSaveSlots(GameState *game)
@@ -235,7 +252,7 @@ void gameStart(GameState *game, int slot)
 
     if (!save->occupied)
     {
-        save->seed = 123456789u + (unsigned int)(slot * 1009);
+        save->seed = gameGenerateSeed(slot);
         save->occupied = 1;
         save->playtime = 0;
     }
