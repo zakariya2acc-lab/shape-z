@@ -131,6 +131,8 @@ int main(void)
             beltUpdate(
                 &game.belts,
                 &game.items,
+                &game.shapes_extracted,
+                &game.colors_extracted,
                 FRAME_DELTA_TIME
             );
 
@@ -303,6 +305,20 @@ int main(void)
         printf("\n    FACTORY BUILDING");
         printf("\n\n    MACHINE: %s",
             buildingNames[selected]);
+
+        printf("\n\n    PRODUCTION LEVEL: %u", gameGetProductionLevel(&game));
+        printf("\n    SHAPES: %u / 50", game.shapes_extracted);
+        printf("\n    COLORS: %u / 25", game.colors_extracted);
+        if (gameGetProductionLevel(&game) == 0)
+            printf("\n    GOAL: EXTRACT 10 SHAPES");
+        else if (gameGetProductionLevel(&game) == 1)
+            printf("\n    GOAL: EXTRACT 10 COLORS");
+        else if (gameGetProductionLevel(&game) == 2)
+            printf("\n    GOAL: 25 SHAPES + 10 COLORS");
+        else if (gameGetProductionLevel(&game) == 3)
+            printf("\n    GOAL: 50 SHAPES + 25 COLORS");
+        else
+            printf("\n    ALL PRODUCTION GOALS DONE");
 
         printf("\n\n    LEFT / RIGHT: SELECT");
         printf("\n    A: ROTATE");
