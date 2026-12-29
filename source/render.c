@@ -6,6 +6,7 @@
 #include "hub_sprite.h"
 #include "machine_sprites.h"
 #include "belt_simulation.h"
+#include "world.h"
 
 #define TILE_BYTES 64
 #define MAP_WIDTH 32
@@ -308,6 +309,63 @@ static int getItemColor(const Item *item)
     return COLOR_WHITE;
 }
 
+/*
+ * Draw the visible section of the world.
+ * Each tile is selected from the world seed and
+ * its absolute world coordinates.
+ */
+static void updateWorldBackground(const GameState *game)
+{
+    if (game == NULL || factoryMap == NULL)
+        return;
+
+    for (int y = 0; y < MAP_HEIGHT; y++)
+    {
+        for (int x = 0; x < MAP_WIDTH; x++)
+        {
+            int worldX =
+                game->world.camera.x - 8 + x;
+
+            int worldY =
+                game->world.camera.y - 6 + y;
+
+            int tile = TILE_FLOOR;
+
+            if (worldIsInside(worldX, worldY))
+            {
+                unsigned char variant =
+                    worldGetTileVariant(
+                        &game->world,
+                        worldX,
+                        worldY
+                    );
+
+                switch (variant)
+                {
+                    case 0:
+                        tile = TILE_FLOOR;
+                        break;
+
+                    case 1:
+                        tile = TILE_GRID;
+                        break;
+
+                    case 2:
+                        tile = TILE_CORNER;
+                        break;
+
+                    default:
+                        tile = TILE_PLAIN;
+                        break;
+                }
+            }
+
+            factoryMap[y * MAP_WIDTH + x] =
+                (u16)tile;
+        }
+    }
+}
+
 void renderInit(void)
 {
     videoSetMode(MODE_0_2D);
@@ -324,7 +382,6 @@ void renderInit(void)
         1
     );
 
-    /* Keep the factory background behind all sprites. */
     bgSetPriority(factoryBg, 3);
 
     u8 *tiles = (u8 *)BG_TILE_RAM_SUB(1);
@@ -394,27 +451,7 @@ void renderFactory(const GameState *game)
         SPRITE_COUNT - FIRST_MACHINE_SPRITE
     );
 
-    for (int y = 0; y < MAP_HEIGHT; y++)
-    {
-        for (int x = 0; x < MAP_WIDTH; x++)
-        {
-            int vertical = (x % 2 == 1);
-            int horizontal = (y % 2 == 1);
-
-            int tile;
-
-            if (vertical && horizontal)
-                tile = TILE_GRID;
-            else if (vertical)
-                tile = TILE_CORNER;
-            else if (horizontal)
-                tile = TILE_PLAIN;
-            else
-                tile = TILE_FLOOR;
-
-            factoryMap[y * MAP_WIDTH + x] = tile;
-        }
-    }
+    updateWorldBackground(game);
 
     int spriteId = FIRST_MACHINE_SPRITE;
 
