@@ -18,6 +18,7 @@ void gameInit(GameState *game)
     extractorInit(&game->extractors);
     cutterInit(&game->cutters);
     rotaterInit(&game->rotaters);
+    painterInit(&game->painters);
 
     game->running = 0;
     game->paused = 0;
@@ -50,6 +51,7 @@ void gameStart(GameState *game, int slot)
     extractorInit(&game->extractors);
     cutterInit(&game->cutters);
     rotaterInit(&game->rotaters);
+    painterInit(&game->painters);
 
     game->running = 1;
     game->paused = 0;
