@@ -20,7 +20,8 @@ static const BuildingType buildingTypes[] =
     BUILDING_MIXER,
     BUILDING_STACKER,
     BUILDING_BALANCER,
-    BUILDING_DELETE
+    BUILDING_DELETE,
+    BUILDING_NONE
 };
 
 static const char *buildingNames[] =
@@ -33,10 +34,11 @@ static const char *buildingNames[] =
     "MIXER",
     "STACKER",
     "BALANCER",
-    "DELETE"
+    "DELETE",
+    "MOVE"
 };
 
-#define BUILDING_TYPE_COUNT 9
+#define BUILDING_TYPE_COUNT 10
 #define FRAME_DELTA_TIME 16
 
 static void addBeltPathPoint(
@@ -273,8 +275,11 @@ int main(void)
                 if (selected >= BUILDING_TYPE_COUNT)
                     selected = 0;
 
-                if (selected != 8)
+                moveCancel(&game.move);
+                if (selected != 8 && selected != 9)
                     buildSelect(&game.build, buildingTypes[selected]);
+                else
+                    buildCancel(&game.build);
 
                 beltPathClear(&game.belt_path);
             }
@@ -286,14 +291,17 @@ int main(void)
                 if (selected < 0)
                     selected = BUILDING_TYPE_COUNT - 1;
 
-                if (selected != 8)
+                moveCancel(&game.move);
+                if (selected != 8 && selected != 9)
                     buildSelect(&game.build, buildingTypes[selected]);
+                else
+                    buildCancel(&game.build);
 
                 beltPathClear(&game.belt_path);
             }
         }
 
-        if ((input.pressed & KEY_A) && selected != 8)
+        if ((input.pressed & KEY_A) && selected != 8 && selected != 9)
         {
             buildRotate(&game.build);
         }
@@ -303,7 +311,10 @@ int main(void)
             if (selected == 1)
                 beltPathClear(&game.belt_path);
             else
+            {
                 buildCancel(&game.build);
+                moveCancel(&game.move);
+            }
         }
 
         if (selected == 8)
@@ -314,6 +325,43 @@ int main(void)
                 if (worldScreenToCell(&game.world, input.touch_x,
                                       input.touch_y, &position))
                     gameDeleteBuildingAt(&game, position.x, position.y);
+            }
+        }
+        else if (selected == 9)
+        {
+            WorldPosition position;
+
+            if (input.touch_pressed &&
+                worldScreenToCell(&game.world, input.touch_x,
+                                  input.touch_y, &position))
+            {
+                moveBegin(
+                    &game.move,
+                    &game.factory,
+                    position.x,
+                    position.y
+                );
+            }
+
+            if (input.touching && game.move.active &&
+                worldScreenToCell(&game.world, input.touch_x,
+                                  input.touch_y, &position))
+            {
+                moveUpdate(
+                    &game.move,
+                    &game.factory,
+                    &game.belts,
+                    position.x,
+                    position.y
+                );
+            }
+
+            if (input.touch_released && game.move.active)
+            {
+                if (game.move.preview_valid)
+                    moveCommit(&game.move, &game.factory);
+                else
+                    moveCancel(&game.move);
             }
         }
         else if (selected == 1)
@@ -354,7 +402,11 @@ int main(void)
         }
         else
         {
-            if (gameIsBuildingUnlocked(&game, buildingTypes[selected]))
+            if (selected == 9)
+            {
+                /* Machine movement is handled by the dedicated tool above. */
+            }
+            else if (gameIsBuildingUnlocked(&game, buildingTypes[selected]))
             {
                 if (input.touching)
                 {
@@ -407,7 +459,8 @@ int main(void)
         else
             printf("\n    HUB LEVEL 4 COMPLETE");
 
-        if (!gameIsBuildingUnlocked(&game, buildingTypes[selected]))
+        if (selected != 9 &&
+            !gameIsBuildingUnlocked(&game, buildingTypes[selected]))
         {
             printf("\n\n    MACHINE LOCKED");
             switch (buildingTypes[selected])
@@ -446,6 +499,12 @@ int main(void)
         {
             printf("\n\n    DELETE MODE");
             printf("\n    TAP BUILDING OR BELT");
+        }
+        else if (selected == 9)
+        {
+            printf("\n\n    MOVE MODE");
+            printf("\n    DRAG A MACHINE");
+            printf("\n    RELEASE TO PLACE");
         }
         else if (selected == 1)
         {
