@@ -799,7 +799,7 @@ static void drawHubTarget(const GameState *game)
         &oamMain,
         0,
         216,
-        154,
+        0,
         0,
         15,
         SpriteSize_32x32,
