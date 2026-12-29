@@ -1,6 +1,7 @@
 
 #include "balancer.h"
 
+#include "machine_ports.h"
 #include "belt_simulation.h"
 
 static BalancerState *getBalancer(
@@ -45,59 +46,6 @@ void balancerInit(BalancerSystem *system)
         system->balancers[i].pending_item = 0;
         system->balancers[i].next_output = 0;
         system->balancers[i].active = 0;
-    }
-}
-
-static void getBalancerPositions(
-    const Building *building,
-    int *inputX,
-    int *inputY,
-    int *output1X,
-    int *output1Y,
-    int *output2X,
-    int *output2Y
-)
-{
-    *inputX = building->x;
-    *inputY = building->y;
-    *output1X = building->x;
-    *output1Y = building->y;
-    *output2X = building->x;
-    *output2Y = building->y;
-
-    switch (building->rotation & 3)
-    {
-        case BELT_UP:
-            *inputY = building->y + 1;
-            *output1Y = building->y - 1;
-            *output2Y = building->y - 1;
-            *output1X = building->x - 1;
-            *output2X = building->x + 1;
-            break;
-
-        case BELT_RIGHT:
-            *inputX = building->x - 1;
-            *output1X = building->x + 1;
-            *output2X = building->x + 1;
-            *output1Y = building->y - 1;
-            *output2Y = building->y + 1;
-            break;
-
-        case BELT_DOWN:
-            *inputY = building->y - 1;
-            *output1Y = building->y + 1;
-            *output2Y = building->y + 1;
-            *output1X = building->x - 1;
-            *output2X = building->x + 1;
-            break;
-
-        case BELT_LEFT:
-            *inputX = building->x + 1;
-            *output1X = building->x - 1;
-            *output2X = building->x - 1;
-            *output1Y = building->y - 1;
-            *output2Y = building->y + 1;
-            break;
     }
 }
 
@@ -153,15 +101,25 @@ void balancerUpdate(
         if (state == 0)
             continue;
 
-        int inputX, inputY;
-        int output1X, output1Y;
-        int output2X, output2Y;
+        int inputX;
+        int inputY;
+        int output1X;
+        int output1Y;
+        int output2X;
+        int output2Y;
 
-        getBalancerPositions(
+        machineGetInputPosition(
             building,
-            &inputX, &inputY,
-            &output1X, &output1Y,
-            &output2X, &output2Y
+            &inputX,
+            &inputY
+        );
+
+        machineGetDualOutputPositions(
+            building,
+            &output1X,
+            &output1Y,
+            &output2X,
+            &output2Y
         );
 
         if (state->pending_item == 0)
@@ -178,9 +136,9 @@ void balancerUpdate(
             state->pending_item = itemID;
         }
 
+        int usedOutput = state->next_output & 1;
         int outputX;
         int outputY;
-        int usedOutput = state->next_output & 1;
 
         if (usedOutput == 0)
         {
