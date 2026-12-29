@@ -459,10 +459,10 @@ int gameIsBuildingUnlocked(const GameState *game, BuildingType type)
             return delivered >= 120 && colors >= 5;
 
         case BUILDING_MIXER:
-            return delivered >= 195 && colors >= 20;
+            return delivered >= 155 && colors >= 20;
 
         case BUILDING_STACKER:
-            return delivered >= 290;
+            return delivered >= 240;
 
         default:
             return 0;
