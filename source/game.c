@@ -7,7 +7,7 @@
 
 
 #define GAME_SAVE_MAGIC 0x5A485044u
-#define GAME_SAVE_VERSION 1u
+#define GAME_SAVE_VERSION 2u
 
 typedef struct
 {
@@ -23,7 +23,7 @@ typedef struct
 static void gameGetSavePath(int slot, char *path, size_t capacity)
 {
     const char *drive = fatGetDefaultDrive();
-    if (drive == 0 || drive[0] == '\\0')
+    if (drive == 0)
         drive = "fat:/";
     snprintf(path, capacity, "%sshapez_slot%d.sav", drive, slot);
 }
