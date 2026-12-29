@@ -581,7 +581,7 @@ int main(void)
         if (selected == 0)
         {
             printf(" GOLD PATCH LEFT: STAR SHAPES\\n");
-            printf(" CYAN PATCH RIGHT: COLOUR\\n");
+            printf(" RED PATCH RIGHT: COLOUR\\n");
             printf(" ROTATE EXTRACTOR RIGHT TO HUB\\n");
             printf(" DRAW BELT FROM OUTLET TO HUB\\n");
         }

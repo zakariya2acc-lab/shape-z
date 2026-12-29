@@ -19,6 +19,7 @@
 #define TILE_PLAIN 13
 #define TILE_SHAPE_SOURCE 17
 #define TILE_COLOR_SOURCE 21
+#define RESOURCE_COLOR_COUNT 7
 #define TILE_SUBTILE_COUNT 4
 
 #define MACHINE_COUNT 8
@@ -523,7 +524,20 @@ static void updateWorldBackground(const GameState *game)
                 if (type == WORLD_TILE_SHAPE_SOURCE)
                     tile = TILE_SHAPE_SOURCE;
                 else if (type == WORLD_TILE_COLOR_SOURCE)
-                    tile = TILE_COLOR_SOURCE;
+                {
+                    ShapeColor resourceColor = COLOR_RED;
+                    if (worldGetColorAt(
+                        &game->world, worldX, worldY, &resourceColor))
+                    {
+                        int colorIndex =
+                            (int)resourceColor - (int)COLOR_RED;
+                        if (colorIndex < 0) colorIndex = 0;
+                        if (colorIndex >= RESOURCE_COLOR_COUNT)
+                            colorIndex = RESOURCE_COLOR_COUNT - 1;
+                        tile = TILE_COLOR_SOURCE +
+                               colorIndex * TILE_SUBTILE_COUNT;
+                    }
+                }
                 else
                 {
                     unsigned char variant =
@@ -580,15 +594,38 @@ void renderInit(void)
 
         createResourceTile(
             tiles, TILE_SHAPE_SOURCE + quadrant, 3, quadrant);
-        createResourceTile(
-            tiles, TILE_COLOR_SOURCE + quadrant, 4, quadrant);
+    }
+
+    /* Give each color deposit its own tile set and palette entry. */
+    static const u16 resourcePalette[RESOURCE_COLOR_COUNT] = {
+        RGB15(31, 2, 2),    /* red */
+        RGB15(2, 31, 5),    /* green */
+        RGB15(3, 4, 31),    /* blue */
+        RGB15(31, 28, 1),   /* yellow */
+        RGB15(24, 3, 31),   /* purple */
+        RGB15(2, 27, 31),   /* cyan */
+        RGB15(31, 31, 31)   /* white */
+    };
+
+    for (int color = 0; color < RESOURCE_COLOR_COUNT; color++)
+    {
+        int paletteIndex = 8 + color;
+        for (int quadrant = 0; quadrant < TILE_SUBTILE_COUNT; quadrant++)
+        {
+            createResourceTile(
+                tiles,
+                TILE_COLOR_SOURCE +
+                    color * TILE_SUBTILE_COUNT + quadrant,
+                paletteIndex,
+                quadrant);
+        }
+        BG_PALETTE_SUB[paletteIndex] = resourcePalette[color];
     }
 
     BG_PALETTE_SUB[0] = RGB15(1, 2, 4);
     BG_PALETTE_SUB[1] = RGB15(8, 10, 14);
     BG_PALETTE_SUB[2] = RGB15(17, 20, 24);
     BG_PALETTE_SUB[3] = RGB15(31, 23, 3);
-    BG_PALETTE_SUB[4] = RGB15(2, 27, 31);
     BG_PALETTE_SUB[5] = RGB15(11, 14, 19);
     BG_PALETTE_SUB[6] = RGB15(13, 16, 18);
     BG_PALETTE_SUB[7] = RGB15(16, 14, 12);
