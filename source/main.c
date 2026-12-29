@@ -120,6 +120,14 @@ int main(void)
                 &game.items,
                 FRAME_DELTA_TIME
             );
+
+            extractorUpdate(
+                &game.extractors,
+                &game.factory,
+                &game.belts,
+                &game.items,
+                FRAME_DELTA_TIME
+            );
         }
 
         if (input.pressed & KEY_RIGHT)
