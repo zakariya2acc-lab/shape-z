@@ -258,6 +258,7 @@ int main(void)
                     &game.build,
                     &game.world,
                     &game.factory,
+                    &game.belts,
                     input.touch_x,
                     input.touch_y
                 );
@@ -267,7 +268,8 @@ int main(void)
             {
                 buildCommit(
                     &game.build,
-                    &game.factory
+                    &game.factory,
+                    &game.belts
                 );
             }
         }
