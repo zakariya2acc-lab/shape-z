@@ -247,6 +247,9 @@ void gameStart(GameState *game, int slot)
     if (gameLoadSlot(game, slot))
         return;
 
+    /* A missing or damaged save starts a clean slot instead of reusing
+       partially read world data or an untrusted seed from its header. */
+    saveDeleteSlot(&game->saves, slot);
     game->current_slot = (unsigned char)slot;
     SaveSlot *save = &game->saves.slots[slot];
 
