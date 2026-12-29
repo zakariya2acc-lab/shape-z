@@ -72,26 +72,23 @@ void tunnelUpdate(
     if (factory == 0 || belts == 0 || items == 0)
         return;
 
-    const Building *tunnels[MAX_BUILDINGS];
-    int tunnelCount = 0;
+    const Building *firstEndpoint = 0;
 
+    /* Pair endpoints in factory placement order without a large stack array. */
     for (int i = 0; i < factory->building_count; i++)
     {
         const Building *building = &factory->buildings[i];
-        if (building->active && building->type == BUILDING_TUNNEL &&
-            tunnelCount < MAX_BUILDINGS)
+        if (!building->active || building->type != BUILDING_TUNNEL)
+            continue;
+
+        if (firstEndpoint == 0)
         {
-            tunnels[tunnelCount++] = building;
+            firstEndpoint = building;
+            continue;
         }
-    }
 
-    /* Every two placed endpoints create a bidirectional tunnel link. */
-    for (int i = 0; i + 1 < tunnelCount; i += 2)
-    {
-        const Building *first = tunnels[i];
-        const Building *second = tunnels[i + 1];
-
-        transferThroughTunnel(first, second, belts, items);
-        transferThroughTunnel(second, first, belts, items);
+        transferThroughTunnel(firstEndpoint, building, belts, items);
+        transferThroughTunnel(building, firstEndpoint, belts, items);
+        firstEndpoint = 0;
     }
 }
