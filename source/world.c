@@ -26,8 +26,9 @@ void worldInit(WorldState *world, unsigned int seed)
 {
     if (world == 0) return;
     world->seed = seed;
-    world->camera.x = WORLD_WIDTH / 2;
-    world->camera.y = WORLD_HEIGHT / 2;
+    /* Frame the starting star deposit and Hub together on screen. */
+    world->camera.x = WORLD_WIDTH / 2 - 4;
+    world->camera.y = WORLD_HEIGHT / 2 - 4;
     world->zoom = 1;
 }
 
