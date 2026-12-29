@@ -139,7 +139,8 @@ int worldGetColorAt(const WorldState *world, int x, int y, ShapeColor *color)
 unsigned char worldGetTileVariant(const WorldState *world, int x, int y)
 {
     if (world == 0 || !worldIsInside(x, y)) return 0;
-    return (unsigned char)(worldHash(world->seed, x, y) % WORLD_FLOOR_VARIANTS);
+    /* Large seed-based terrain zones instead of noisy one-cell speckles. */
+    return (unsigned char)(worldHash(world->seed, x / 7, y / 7) % WORLD_FLOOR_VARIANTS);
 }
 
 int worldScreenToCell(const WorldState *world, int screenX, int screenY, WorldPosition *position)
