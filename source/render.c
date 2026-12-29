@@ -109,10 +109,15 @@ static void createResourceTile(
             int dx = fullX - 7;
             int dy = fullY - 7;
 
-            tile[y * 8 + x] =
-                (dx == 0 || dy == 0 ||
-                 (dx * dx + dy * dy <= 2))
-                ? paletteIndex : 1;
+            int distance = dx * dx + dy * dy;
+            int mark = paletteIndex == 3
+                ? ((fullX + fullY >= 11 && fullX + fullY <= 17 &&
+                    fullX - fullY >= -7 && fullX - fullY <= 7) ||
+                   (fullX == 7 && fullY == 7))
+                : (distance >= 20 && distance <= 42) ||
+                  (fullX >= 6 && fullX <= 9 &&
+                   fullY >= 6 && fullY <= 9);
+            tile[y * 8 + x] = mark ? paletteIndex : 1;
         }
 }
 
@@ -428,11 +433,11 @@ void renderInit(void)
             tiles, TILE_COLOR_SOURCE + quadrant, 4, quadrant);
     }
 
-    BG_PALETTE_SUB[0] = RGB15(3, 4, 7);
-    BG_PALETTE_SUB[1] = RGB15(5, 7, 10);
-    BG_PALETTE_SUB[2] = RGB15(10, 13, 18);
-    BG_PALETTE_SUB[3] = RGB15(28, 20, 4);
-    BG_PALETTE_SUB[4] = RGB15(4, 24, 28);
+    BG_PALETTE_SUB[0] = RGB15(2, 3, 5);
+    BG_PALETTE_SUB[1] = RGB15(13, 16, 20);
+    BG_PALETTE_SUB[2] = RGB15(19, 23, 27);
+    BG_PALETTE_SUB[3] = RGB15(31, 23, 3);
+    BG_PALETTE_SUB[4] = RGB15(2, 27, 31);
 
     oamInit(
         &oamSub,
