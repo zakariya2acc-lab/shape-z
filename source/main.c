@@ -663,6 +663,7 @@ int main(void)
             printf(" Wrong items are rejected.\n");
             printf(" PAINTER: shape + colour.\n");
             printf(" ROTATER X: CW / CCW / 180.\n");
+            printf(" CUTTER splits; STACKER layers.\n");
             printf("------------------------\n");
             printf(" LEFT/RIGHT: TOOLS  A: ROTATE\n");
             printf(" 2x DOWN: MAP / 2x UP: TOOLS\n");
