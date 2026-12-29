@@ -1,12 +1,98 @@
 
 #include "game.h"
 
+#include <fat.h>
+#include <stddef.h>
+#include <stdio.h>
+
+
+#define GAME_SAVE_MAGIC 0x5A485044u
+#define GAME_SAVE_VERSION 1u
+
+typedef struct
+{
+    unsigned int magic;
+    unsigned short version;
+    unsigned short reserved;
+    unsigned int payload_size;
+    unsigned int checksum;
+    unsigned int seed;
+    unsigned int playtime;
+} GameSaveHeader;
+
+static void gameGetSavePath(int slot, char *path, size_t capacity)
+{
+    const char *drive = fatGetDefaultDrive();
+    if (drive == 0 || drive[0] == '\\0')
+        drive = "fat:/";
+    snprintf(path, capacity, "%sshapez_slot%d.sav", drive, slot);
+}
+
+static unsigned char *gameSavePayload(GameState *game)
+{
+    return ((unsigned char *)game) + offsetof(GameState, world);
+}
+
+static const unsigned char *gameSavePayloadConst(const GameState *game)
+{
+    return ((const unsigned char *)game) + offsetof(GameState, world);
+}
+
+static unsigned int gameSavePayloadSize(void)
+{
+    return (unsigned int)(sizeof(GameState) - offsetof(GameState, world));
+}
+
+static unsigned int gameSaveChecksum(const unsigned char *data, unsigned int size)
+{
+    unsigned int hash = 2166136261u;
+    for (unsigned int i = 0; i < size; i++)
+    {
+        hash ^= data[i];
+        hash *= 16777619u;
+    }
+    return hash;
+}
+
+static void gameScanSaveSlots(GameState *game)
+{
+    if (game == 0 || !game->storage_ready)
+        return;
+
+    for (int slot = 0; slot < SAVE_SLOT_COUNT; slot++)
+    {
+        char path[96];
+        GameSaveHeader header;
+        gameGetSavePath(slot, path, sizeof(path));
+
+        FILE *file = fopen(path, "rb");
+        if (file == 0)
+            continue;
+
+        int valid = fread(&header, sizeof(header), 1, file) == 1 &&
+                    header.magic == GAME_SAVE_MAGIC &&
+                    header.version == GAME_SAVE_VERSION &&
+                    header.payload_size == gameSavePayloadSize();
+        fclose(file);
+
+        if (valid)
+        {
+            game->saves.slots[slot].occupied = 1;
+            game->saves.slots[slot].seed = header.seed;
+            game->saves.slots[slot].playtime = header.playtime;
+        }
+    }
+}
+
 void gameInit(GameState *game)
 {
     if (game == 0)
         return;
 
+    game->storage_ready = fatInitDefault() ? 1 : 0;
+    game->current_slot = 0;
     saveInit(&game->saves);
+    gameScanSaveSlots(game);
     factoryInit(&game->factory);
     buildInit(&game->build);
     moveInit(&game->move);
@@ -31,11 +117,120 @@ void gameInit(GameState *game)
     game->colors_extracted = 0;
 }
 
+
+int gameLoadSlot(GameState *game, int slot)
+{
+    if (game == 0 || !game->storage_ready ||
+        slot < 0 || slot >= SAVE_SLOT_COUNT)
+        return 0;
+
+    char path[96];
+    GameSaveHeader header;
+    gameGetSavePath(slot, path, sizeof(path));
+
+    FILE *file = fopen(path, "rb");
+    if (file == 0)
+        return 0;
+
+    if (fread(&header, sizeof(header), 1, file) != 1 ||
+        header.magic != GAME_SAVE_MAGIC ||
+        header.version != GAME_SAVE_VERSION ||
+        header.payload_size != gameSavePayloadSize())
+    {
+        fclose(file);
+        return 0;
+    }
+
+    unsigned char *payload = gameSavePayload(game);
+    unsigned int size = gameSavePayloadSize();
+
+    if (fread(payload, 1, size, file) != size)
+    {
+        fclose(file);
+        return 0;
+    }
+
+    fclose(file);
+
+    if (gameSaveChecksum(payload, size) != header.checksum)
+        return 0;
+
+    game->running = 1;
+    game->paused = 0;
+    game->current_slot = (unsigned char)slot;
+    game->saves.slots[slot].occupied = 1;
+    game->saves.slots[slot].seed = header.seed;
+    game->saves.slots[slot].playtime = header.playtime;
+    return 1;
+}
+
+int gameSaveSlot(GameState *game, int slot)
+{
+    if (game == 0 || !game->storage_ready ||
+        slot < 0 || slot >= SAVE_SLOT_COUNT)
+        return 0;
+
+    char path[96];
+    GameSaveHeader header;
+    unsigned int size = gameSavePayloadSize();
+    const unsigned char *payload = gameSavePayloadConst(game);
+
+    gameGetSavePath(slot, path, sizeof(path));
+
+    header.magic = GAME_SAVE_MAGIC;
+    header.version = GAME_SAVE_VERSION;
+    header.reserved = 0;
+    header.payload_size = size;
+    header.checksum = gameSaveChecksum(payload, size);
+    header.seed = game->world.seed;
+    header.playtime = game->total_playtime;
+
+    FILE *file = fopen(path, "wb");
+    if (file == 0)
+        return 0;
+
+    int ok = fwrite(&header, sizeof(header), 1, file) == 1 &&
+             fwrite(payload, 1, size, file) == size;
+    if (fflush(file) != 0)
+        ok = 0;
+    if (fclose(file) != 0)
+        ok = 0;
+
+    if (!ok)
+        return 0;
+
+    game->saves.slots[slot].occupied = 1;
+    game->saves.slots[slot].seed = header.seed;
+    game->saves.slots[slot].playtime = header.playtime;
+    return 1;
+}
+
+int gameDeleteSaveSlot(GameState *game, int slot)
+{
+    if (game == 0 || slot < 0 || slot >= SAVE_SLOT_COUNT)
+        return 0;
+
+    if (game->storage_ready)
+    {
+        char path[96];
+        gameGetSavePath(slot, path, sizeof(path));
+        if (remove(path) != 0 && game->saves.slots[slot].occupied)
+            return 0;
+    }
+
+    saveDeleteSlot(&game->saves, slot);
+    return 1;
+}
+
 void gameStart(GameState *game, int slot)
 {
     if (game == 0 || slot < 0 || slot >= SAVE_SLOT_COUNT)
         return;
 
+    if (gameLoadSlot(game, slot))
+        return;
+
+    game->current_slot = (unsigned char)slot;
     SaveSlot *save = &game->saves.slots[slot];
 
     if (!save->occupied)
@@ -68,6 +263,7 @@ void gameStart(GameState *game, int slot)
     game->total_playtime = save->playtime;
     game->shapes_extracted = 0;
     game->colors_extracted = 0;
+    gameSaveSlot(game, slot);
 }
 
 
