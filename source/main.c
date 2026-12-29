@@ -160,6 +160,9 @@ int main(void)
     unsigned int playtimeTimer = 0;
     int lastTouchX = -1;
     int lastTouchY = -1;
+    int controlScreen = 0;
+    int upTapWindow = 0;
+    int downTapWindow = 0;
 
     buildSelect(
         &game.build,
@@ -262,49 +265,61 @@ int main(void)
             autosaveTimer = 0;
         }
 
-        /* Hold L and use the D-pad to pan around the 256x256 world. */
-        if (input.held & KEY_L)
+        /* Double-tap UP selects upper-screen controls; DOWN selects map controls. */
+        if (upTapWindow > 0) upTapWindow--;
+        if (downTapWindow > 0) downTapWindow--;
+
+        if (input.pressed & KEY_UP)
         {
-            if (input.pressed & KEY_LEFT)
-                worldMoveCamera(&game.world, -4, 0);
-            if (input.pressed & KEY_RIGHT)
-                worldMoveCamera(&game.world, 4, 0);
-            if (input.pressed & KEY_UP)
-                worldMoveCamera(&game.world, 0, -4);
-            if (input.pressed & KEY_DOWN)
-                worldMoveCamera(&game.world, 0, 4);
+            if (upTapWindow > 0)
+            {
+                controlScreen = 0;
+                upTapWindow = 0;
+                downTapWindow = 0;
+            }
+            else upTapWindow = 18;
+        }
+
+        if (input.pressed & KEY_DOWN)
+        {
+            if (downTapWindow > 0)
+            {
+                controlScreen = 1;
+                downTapWindow = 0;
+                upTapWindow = 0;
+            }
+            else downTapWindow = 18;
+        }
+
+        if (controlScreen == 1)
+        {
+            if (input.pressed & KEY_LEFT) worldMoveCamera(&game.world, -1, 0);
+            if (input.pressed & KEY_RIGHT) worldMoveCamera(&game.world, 1, 0);
+            if (input.pressed & KEY_UP) worldMoveCamera(&game.world, 0, -1);
+            if (input.pressed & KEY_DOWN) worldMoveCamera(&game.world, 0, 1);
         }
         else
         {
             if (input.pressed & KEY_RIGHT)
             {
                 selected++;
-
-                if (selected >= BUILDING_TYPE_COUNT)
-                    selected = 0;
-
+                if (selected >= BUILDING_TYPE_COUNT) selected = 0;
                 moveCancel(&game.move);
                 if (selected != 8 && selected != 9)
                     buildSelect(&game.build, buildingTypes[selected]);
                 else
                     buildCancel(&game.build);
-
                 beltPathClear(&game.belt_path);
             }
-
             if (input.pressed & KEY_LEFT)
             {
                 selected--;
-
-                if (selected < 0)
-                    selected = BUILDING_TYPE_COUNT - 1;
-
+                if (selected < 0) selected = BUILDING_TYPE_COUNT - 1;
                 moveCancel(&game.move);
                 if (selected != 8 && selected != 9)
                     buildSelect(&game.build, buildingTypes[selected]);
                 else
                     buildCancel(&game.build);
-
                 beltPathClear(&game.belt_path);
             }
         }
@@ -444,22 +459,18 @@ int main(void)
         consoleSelect(&topConsole);
         consoleClear();
 
-        printf("\n\n       SHAPEZ DSi\n");
-        printf("\n    FACTORY BUILDING");
-        printf("\n\n    MACHINE: %s",
-            buildingNames[selected]);
-
-        printf("\n\n    HUB LEVEL: %u", gameGetHubLevel(&game));
-        printf("\n    DELIVERED: %u / %u",
-            game.hub.shapes_delivered,
+        printf("\n     SHAPEZ DSi");
+        printf("\n  ----------------------");
+        printf("\n  CONTROL: %s", controlScreen == 0 ? "TOP / TOOLS" : "BOTTOM / MAP");
+        printf("\n  TOOL: %s", buildingNames[selected]);
+        printf("\n  ----------------------");
+        printf("\n  HUB  LV.%u", gameGetHubLevel(&game));
+        printf("\n  TARGET: %s", hubGetTargetName(game.hub.shapes_delivered));
+        printf("\n  CODE: %s", hubGetTargetCode(game.hub.shapes_delivered));
+        printf("\n  DELIVERED: %u/%u", game.hub.shapes_delivered,
             hubGetTaskGoal(game.hub.shapes_delivered));
-        printf("\n    TARGET: %s",
-            hubGetTargetName(game.hub.shapes_delivered));
-        printf("\n    CODE: %s",
-            hubGetTargetCode(game.hub.shapes_delivered));
-        printf("\n    REJECTED: %u ITEMS", game.hub.items_rejected);
-        printf("\n    EXTRACTED: %u S / %u C",
-            game.shapes_extracted, game.colors_extracted);
+        printf("\n  REJECTED: %u", game.hub.items_rejected);
+        printf("\n  EXTRACT: %uS %uC", game.shapes_extracted, game.colors_extracted);
         if (gameGetHubLevel(&game) == 0)
             printf("\n    GOAL: DELIVER 10 SHAPES");
         else if (gameGetHubLevel(&game) == 1)
@@ -500,36 +511,32 @@ int main(void)
             }
         }
 
-        printf("\n\n    LEFT / RIGHT: SELECT");
-        printf("\n    L + D-PAD: MOVE MAP");
-        printf("\n    A: ROTATE");
-        printf("\n    B: CANCEL");
-        printf("\n    START: SAVE GAME");
-        printf("\n    SAVE: %s", game.storage_ready ? "ON" : "OFF");
+        printf("\n  ----------------------");
+        printf("\n  DOUBLE UP: TOP CONTROL");
+        printf("\n  DOUBLE DOWN: MAP CONTROL");
+        if (controlScreen == 0) printf("\n  LEFT/RIGHT: CHANGE TOOL");
+        else printf("\n  D-PAD: MOVE MAP");
+        printf("\n  A: ROTATE  B: CANCEL");
+        printf("\n  START: SAVE");
+        printf("\n  SAVE: %s", game.storage_ready ? "ON" : "OFF");
 
         if (selected == 8)
         {
-            printf("\n\n    DELETE MODE");
-            printf("\n    TAP BUILDING OR BELT");
+            printf("\n  DELETE: TAP MACHINE/BELT");
         }
         else if (selected == 9)
         {
-            printf("\n\n    MOVE MODE");
-            printf("\n    DRAG A MACHINE");
-            printf("\n    RELEASE TO PLACE");
+            printf("\n  MOVE: DRAG MACHINE");
         }
         else if (selected == 1)
         {
-            printf("\n\n    BELT PATH MODE");
-            printf("\n    HOLD AND DRAG");
-            printf("\n    RELEASE: BUILD");
+            printf("\n  BELT: DRAG TO DRAW");
             printf("\n    PATH CELLS: %d",
                 game.belt_path.length);
         }
         else
         {
-            printf("\n\n    HOLD: PREVIEW");
-            printf("\n    RELEASE: PLACE");
+            printf("\n  HOLD: PREVIEW / RELEASE: PLACE");
         }
 
         renderFactory(&game);
