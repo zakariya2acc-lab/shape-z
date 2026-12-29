@@ -552,26 +552,44 @@ int main(void)
         printf(" COLOURS:  %u\\n", game.colors_extracted);
         printf(" MACHINES: %u  BELTS: %u\\n",
             game.factory.building_count, game.belts.segment_count);
-        printf(" MAP: X%03d Y%03d\\n",
-            game.world.camera.x, game.world.camera.y);
+        printf(" MAP: X%03d Y%03d ZOOM %u\\n",
+            game.world.camera.x, game.world.camera.y, game.world.zoom);
         printf("--------------------------------\\n");
 
         if (selected == 0)
-            printf(" GUIDE: GOLD FIELD = SHAPE\\n");
+        {
+            printf(" GOLD PATCH LEFT: STAR SHAPES\\n");
+            printf(" CYAN PATCH RIGHT: COLOUR\\n");
+            printf(" START STAR: ROTATE EXTRACTOR RIGHT\\n");
+            printf(" BELT OUTLET TO HUB ON THE RIGHT\\n");
+        }
         else if (selected == 8)
-            printf(" GUIDE: TRASH ACCEPTS ANY ITEM\\n");
+        {
+            printf(" TRASH ACCEPTS ANY ITEM TYPE\\n");
+            printf(" CONNECT ITS INPUT TO A BELT\\n");
+        }
         else if (selected == 9)
-            printf(" GUIDE: PAIR TWO TUNNEL ENDS\\n");
+        {
+            printf(" PLACE TWO TUNNEL ENDS\\n");
+            printf(" CONNECT BELT TO EACH PORT\\n");
+        }
         else if (selected == TOOL_DELETE_INDEX)
-            printf(" GUIDE: TAP MACHINE / BELT\\n");
+            printf(" TAP MACHINE OR BELT TO DELETE\\n");
         else if (selected == TOOL_MOVE_INDEX)
-            printf(" GUIDE: DRAG A MACHINE\\n");
+            printf(" DRAG MACHINE TO NEW POSITION\\n");
         else if (selected == 1)
-            printf(" GUIDE: DRAG TO DRAW BELTS\\n");
+            printf(" DRAG FROM OUTLET TO HUB ENTRY\\n");
         else if (!gameIsBuildingUnlocked(&game, buildingTypes[selected]))
-            printf(" GUIDE: LOCKED - DELIVER MORE\\n");
+            printf(" LOCKED - COMPLETE HUB ORDERS\\n");
         else
-            printf(" GUIDE: HOLD PREVIEW / RELEASE\\n");
+            printf(" HOLD PREVIEW / RELEASE TO PLACE\\n");
+
+        if (selected < 8 && selected != 1)
+        {
+            static const char *facing[4] = { "UP", "RIGHT", "DOWN", "LEFT" };
+            printf(" MACHINE OUTLET: %s\\n",
+                facing[game.build.rotation & 3]);
+        }
 
         printf("--------------------------------\\n");
         printf(" DOUBLE DOWN: MAP CONTROL\\n");
