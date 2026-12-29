@@ -277,26 +277,33 @@ int main(void)
         }
         else
         {
-            if (input.touching)
+            if (gameIsBuildingUnlocked(&game, buildingTypes[selected]))
             {
-                buildUpdatePreview(
-                    &game.build,
-                    &game.world,
-                    &game.factory,
-                    &game.belts,
-                    input.touch_x,
-                    input.touch_y
-                );
-            }
+                if (input.touching)
+                {
+                    buildUpdatePreview(
+                        &game.build,
+                        &game.world,
+                        &game.factory,
+                        &game.belts,
+                        input.touch_x,
+                        input.touch_y
+                    );
+                }
 
-            if (input.touch_released)
+                if (input.touch_released)
+                {
+                    buildCommit(
+                        &game.build,
+                        &game.world,
+                        &game.factory,
+                        &game.belts
+                    );
+                }
+            }
+            else
             {
-                buildCommit(
-                    &game.build,
-                    &game.world,
-                    &game.factory,
-                    &game.belts
-                );
+                game.build.preview_valid = 0;
             }
         }
 
@@ -322,6 +329,34 @@ int main(void)
             printf("\n    GOAL: DELIVER 100 SHAPES");
         else
             printf("\n    HUB LEVEL 4 COMPLETE");
+
+        if (!gameIsBuildingUnlocked(&game, buildingTypes[selected]))
+        {
+            printf("\n\n    MACHINE LOCKED");
+            switch (buildingTypes[selected])
+            {
+                case BUILDING_CUTTER:
+                    printf("\n    DELIVER 10 SHAPES");
+                    break;
+                case BUILDING_ROTATER:
+                    printf("\n    DELIVER 25 SHAPES");
+                    break;
+                case BUILDING_PAINTER:
+                    printf("\n    25 SHAPES + 10 COLORS");
+                    break;
+                case BUILDING_MIXER:
+                    printf("\n    50 SHAPES + 25 COLORS");
+                    break;
+                case BUILDING_STACKER:
+                    printf("\n    DELIVER 100 SHAPES");
+                    break;
+                case BUILDING_BALANCER:
+                    printf("\n    100 SHAPES + 50 COLORS");
+                    break;
+                default:
+                    break;
+            }
+        }
 
         printf("\n\n    LEFT / RIGHT: SELECT");
         printf("\n    A: ROTATE");
