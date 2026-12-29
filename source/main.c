@@ -648,7 +648,7 @@ int main(void)
             printf(" HUB accepts exact target.\n");
             printf(" Wrong items are rejected.\n");
             printf(" PAINTER: shape + colour.\n");
-            printf(" CUTTER: split / STACKER: layer.\n");
+            printf(" ROTATER X: CW / CCW / 180.\n");
             printf("------------------------\n");
             printf(" LEFT/RIGHT: TOOLS  A: ROTATE\n");
             printf(" 2x DOWN: MAP / 2x UP: TOOLS\n");
