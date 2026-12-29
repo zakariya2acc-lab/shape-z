@@ -1,3 +1,4 @@
+
 #include <nds.h>
 #include <stdio.h>
 
@@ -137,6 +138,13 @@ int main(void)
 
             rotaterUpdate(
                 &game.rotaters,
+                &game.factory,
+                &game.belts,
+                &game.items
+            );
+
+            mixerUpdate(
+                &game.mixers,
                 &game.factory,
                 &game.belts,
                 &game.items
