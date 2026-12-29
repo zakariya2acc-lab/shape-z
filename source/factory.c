@@ -184,6 +184,26 @@ int factoryFindAt(
     return -1;
 }
 
+int factoryFindById(
+    const Factory *factory,
+    unsigned short building_id
+)
+{
+    if (factory == 0 || building_id == 0)
+        return -1;
+
+    for (int i = 0; i < factory->building_count; i++)
+    {
+        const Building *building = &factory->buildings[i];
+
+        if (building->active &&
+            building->id == building_id)
+            return i;
+    }
+
+    return -1;
+}
+
 int factoryDeleteAt(
     Factory *factory,
     int x,
