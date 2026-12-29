@@ -131,8 +131,6 @@ int main(void)
             beltUpdate(
                 &game.belts,
                 &game.items,
-                &game.shapes_extracted,
-                &game.colors_extracted,
                 FRAME_DELTA_TIME
             );
 
