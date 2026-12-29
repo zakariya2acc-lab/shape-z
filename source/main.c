@@ -156,6 +156,13 @@ int main(void)
                 &game.belts,
                 &game.items
             );
+
+            stackerUpdate(
+                &game.stackers,
+                &game.factory,
+                &game.belts,
+                &game.items
+            );
         }
 
         if (input.pressed & KEY_RIGHT)
