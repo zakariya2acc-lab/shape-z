@@ -7,6 +7,7 @@
 #include "machine_sprites.h"
 #include "belt_simulation.h"
 #include "world.h"
+#include "hub.h"
 
 #define TILE_BYTES 64
 #define MAP_WIDTH 32
@@ -460,6 +461,33 @@ void renderFactory(const GameState *game)
     );
 
     updateWorldBackground(game);
+
+    /* Keep the Hub sprite anchored to its world tile as the camera moves. */
+    if (hubGfx != NULL)
+    {
+        int hubScreenX =
+            128 + (HUB_WORLD_X - game->world.camera.x) * 16;
+        int hubScreenY =
+            96 + (HUB_WORLD_Y - game->world.camera.y) * 16;
+
+        oamSet(
+            &oamSub,
+            0,
+            hubScreenX,
+            hubScreenY,
+            0,
+            15,
+            SpriteSize_64x64,
+            SpriteColorFormat_Bmp,
+            hubGfx,
+            -1,
+            false,
+            false,
+            false,
+            false,
+            false
+        );
+    }
 
     int spriteId = FIRST_MACHINE_SPRITE;
 
