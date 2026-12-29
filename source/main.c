@@ -664,6 +664,8 @@ int main(void)
             printf(" PAINTER: shape + colour.\n");
             printf(" ROTATER X: CW / CCW / 180.\n");
             printf(" CUTTER splits; STACKER layers.\n");
+            printf(" MIXER blends; BALANCER splits.\n");
+            printf(" DELETE tap; MOVE drag.\n");
             printf("------------------------\n");
             printf(" LEFT/RIGHT: TOOLS  A: ROTATE\n");
             printf(" 2x DOWN: MAP / 2x UP: TOOLS\n");
