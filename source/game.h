@@ -14,6 +14,7 @@
 #include "cutter.h"
 #include "rotater.h"
 #include "painter.h"
+#include "mixer.h"
 
 typedef struct {
     WorldState world;
@@ -30,6 +31,7 @@ typedef struct {
     CutterSystem cutters;
     RotaterSystem rotaters;
     PainterSystem painters;
+    MixerSystem mixers;
 
     unsigned char running;
     unsigned char paused;
