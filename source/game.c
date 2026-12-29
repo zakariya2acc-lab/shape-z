@@ -14,6 +14,7 @@ void gameInit(GameState *game)
     beltInit(&game->belts);
     beltPathInit(&game->belt_path);
     itemPoolInit(&game->items);
+    hubInit(&game->hub);
 
     extractorInit(&game->extractors);
     cutterInit(&game->cutters);
