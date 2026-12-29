@@ -14,11 +14,12 @@
 #define MAP_HEIGHT 32
 
 #define TILE_FLOOR 1
-#define TILE_GRID 2
-#define TILE_CORNER 3
-#define TILE_PLAIN 4
-#define TILE_SHAPE_SOURCE 5
-#define TILE_COLOR_SOURCE 6
+#define TILE_GRID 5
+#define TILE_CORNER 9
+#define TILE_PLAIN 13
+#define TILE_SHAPE_SOURCE 17
+#define TILE_COLOR_SOURCE 21
+#define TILE_SUBTILE_COUNT 4
 
 #define MACHINE_COUNT 8
 #define FIRST_MACHINE_SPRITE 1
@@ -91,15 +92,27 @@ static void createTile(
     }
 }
 
-static void createResourceTile(u8 *tiles, int tileNumber, int paletteIndex)
+static void createResourceTile(
+    u8 *tiles,
+    int tileNumber,
+    int paletteIndex,
+    int quadrant
+)
 {
     u8 *tile = tiles + tileNumber * TILE_BYTES;
+
     for (int y = 0; y < 8; y++)
         for (int x = 0; x < 8; x++)
         {
-            int dx = x - 3;
-            int dy = y - 3;
-            tile[y * 8 + x] = (dx == 0 || dy == 0 || (dx * dx + dy * dy <= 2)) ? paletteIndex : 1;
+            int fullX = (quadrant & 1) * 8 + x;
+            int fullY = (quadrant >> 1) * 8 + y;
+            int dx = fullX - 7;
+            int dy = fullY - 7;
+
+            tile[y * 8 + x] =
+                (dx == 0 || dy == 0 ||
+                 (dx * dx + dy * dy <= 2))
+                ? paletteIndex : 1;
         }
 }
 
@@ -342,20 +355,24 @@ static void updateWorldBackground(const GameState *game)
     for (int y = 0; y < MAP_HEIGHT; y++)
         for (int x = 0; x < MAP_WIDTH; x++)
         {
-            int worldX = game->world.camera.x - 8 + x;
-            int worldY = game->world.camera.y - 6 + y;
+            /* Two 8x8 BG tiles make one 16x16 world cell. */
+            int worldX = game->world.camera.x - 8 + x / 2;
+            int worldY = game->world.camera.y - 6 + y / 2;
             int tile = TILE_FLOOR;
 
             if (worldIsInside(worldX, worldY))
             {
-                WorldTileType type = worldGetTileType(&game->world, worldX, worldY);
+                WorldTileType type =
+                    worldGetTileType(&game->world, worldX, worldY);
+
                 if (type == WORLD_TILE_SHAPE_SOURCE)
                     tile = TILE_SHAPE_SOURCE;
                 else if (type == WORLD_TILE_COLOR_SOURCE)
                     tile = TILE_COLOR_SOURCE;
                 else
                 {
-                    unsigned char variant = worldGetTileVariant(&game->world, worldX, worldY);
+                    unsigned char variant =
+                        worldGetTileVariant(&game->world, worldX, worldY);
                     switch (variant)
                     {
                         case 0: tile = TILE_FLOOR; break;
@@ -365,7 +382,9 @@ static void updateWorldBackground(const GameState *game)
                     }
                 }
             }
-            factoryMap[y * MAP_WIDTH + x] = (u16)tile;
+
+            int quadrant = (x & 1) | ((y & 1) << 1);
+            factoryMap[y * MAP_WIDTH + x] = (u16)(tile + quadrant);
         }
 }
 
@@ -393,14 +412,21 @@ void renderInit(void)
     memset(tiles, 0, 64 * TILE_BYTES);
     memset(factoryMap, 0, 2048);
 
-    createTile(tiles, TILE_FLOOR, 0, 0);
-    createTile(tiles, TILE_GRID, 1, 1);
-    createTile(tiles, TILE_CORNER, 1, 0);
-    createTile(tiles, TILE_PLAIN, 0, 1);
-    createResourceTile(tiles, TILE_SHAPE_SOURCE, 3);
-    createResourceTile(tiles, TILE_COLOR_SOURCE, 4);
-    createResourceTile(tiles, TILE_SHAPE_SOURCE, 3);
-    createResourceTile(tiles, TILE_COLOR_SOURCE, 4);
+    for (int quadrant = 0; quadrant < TILE_SUBTILE_COUNT; quadrant++)
+    {
+        int rightEdge = quadrant & 1;
+        int bottomEdge = (quadrant >> 1) & 1;
+
+        createTile(tiles, TILE_FLOOR + quadrant, 0, 0);
+        createTile(tiles, TILE_GRID + quadrant, rightEdge, bottomEdge);
+        createTile(tiles, TILE_CORNER + quadrant, rightEdge, 0);
+        createTile(tiles, TILE_PLAIN + quadrant, 0, bottomEdge);
+
+        createResourceTile(
+            tiles, TILE_SHAPE_SOURCE + quadrant, 3, quadrant);
+        createResourceTile(
+            tiles, TILE_COLOR_SOURCE + quadrant, 4, quadrant);
+    }
 
     BG_PALETTE_SUB[0] = RGB15(3, 4, 7);
     BG_PALETTE_SUB[1] = RGB15(5, 7, 10);
