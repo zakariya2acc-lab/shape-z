@@ -1,5 +1,3 @@
-
-
 #ifndef GAME_H
 #define GAME_H
 
@@ -48,5 +46,11 @@ void gameInit(GameState *game);
 void gameStart(GameState *game, int slot);
 void gamePause(GameState *game);
 void gameResume(GameState *game);
+
+int gameDeleteBuildingAt(
+    GameState *game,
+    int x,
+    int y
+);
 
 #endif
