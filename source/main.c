@@ -180,7 +180,8 @@ int main(void)
             balancerUpdate(
                 &game.balancers,
                 &game.factory,
-                &game.belts
+                &game.belts,
+                &game.items
             );
         }
 
