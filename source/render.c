@@ -496,6 +496,12 @@ void renderFactory(const GameState *game)
         int hubScreenY =
             96 + (HUB_WORLD_Y - game->world.camera.y) * 16;
 
+        int hideHub =
+            hubScreenX >= SCREEN_WIDTH ||
+            hubScreenY >= SCREEN_HEIGHT ||
+            hubScreenX + 64 <= 0 ||
+            hubScreenY + 64 <= 0;
+
         oamSet(
             &oamSub,
             0,
@@ -508,7 +514,7 @@ void renderFactory(const GameState *game)
             hubGfx,
             -1,
             false,
-            false,
+            hideHub,
             false,
             false,
             false
