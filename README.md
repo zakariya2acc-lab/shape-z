@@ -18,8 +18,10 @@ A Nintendo DS / DSi homebrew factory-building game inspired by Shapez.
 
 | Input | Action |
 |---|---|
-| Left / Right | Select tool |
-| Hold L + D-pad | Move the world camera |
+| Double-tap Down | Enable lower-screen map controls |
+| Double-tap Up | Return to upper-screen tool controls |
+| Upper-screen mode: Left / Right | Select tool |
+| Lower-screen mode: D-pad | Pan the world camera |
 | A | Rotate selected machine |
 | B | Cancel current tool action |
 | Stylus tap | Place a machine |
