@@ -1,3 +1,4 @@
+
 #include <nds.h>
 #include <stdio.h>
 
@@ -44,7 +45,6 @@ int main(void)
     gameStart(&game, 0);
 
     inputInit();
-
     renderInit();
 
     consoleInit(
@@ -104,20 +104,23 @@ int main(void)
             buildCancel(&game.build);
         }
 
-        if (input.touch_pressed)
+        if (input.touching)
         {
-            if (buildUpdatePreview(
+            buildUpdatePreview(
                 &game.build,
                 &game.world,
                 &game.factory,
                 input.touch_x,
-                input.touch_y))
-            {
-                buildCommit(
-                    &game.build,
-                    &game.factory
-                );
-            }
+                input.touch_y
+            );
+        }
+
+        if (input.touch_released)
+        {
+            buildCommit(
+                &game.build,
+                &game.factory
+            );
         }
 
         consoleSelect(&topConsole);
@@ -130,7 +133,8 @@ int main(void)
         printf("\n\n    LEFT / RIGHT: SELECT");
         printf("\n    A: ROTATE");
         printf("\n    B: CANCEL");
-        printf("\n    TOUCH: PLACE");
+        printf("\n    HOLD: PREVIEW");
+        printf("\n    RELEASE: PLACE");
 
         renderFactory(&game);
         renderControls(&game);
