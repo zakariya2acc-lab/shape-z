@@ -1,4 +1,3 @@
-
 #include <nds.h>
 #include <string.h>
 
@@ -10,12 +9,13 @@
 #define MAP_HEIGHT 32
 
 #define TILE_FLOOR 1
-#define TILE_GRID  2
+#define TILE_GRID 2
 #define TILE_CORNER 3
 #define TILE_PLAIN 4
 
 static int factoryBg;
 static u16 *hubGfx;
+static u16 *factoryMap;
 
 static void createTile(
     u8 *tiles,
@@ -43,6 +43,26 @@ static void createTile(
     }
 }
 
+static void createMachineTile(
+    u8 *tiles,
+    int tileNumber,
+    int color
+)
+{
+    u8 *tile = tiles + tileNumber * TILE_BYTES;
+
+    for (int y = 0; y < 8; y++)
+    {
+        for (int x = 0; x < 8; x++)
+        {
+            if (x == 0 || x == 7 || y == 0 || y == 7)
+                tile[y * 8 + x] = 2;
+            else
+                tile[y * 8 + x] = color;
+        }
+    }
+}
+
 void renderInit(void)
 {
     videoSetMode(MODE_0_2D);
@@ -60,10 +80,10 @@ void renderInit(void)
     );
 
     u8 *tiles = (u8 *)BG_TILE_RAM_SUB(1);
-    u16 *map = (u16 *)BG_MAP_RAM_SUB(0);
+    factoryMap = (u16 *)BG_MAP_RAM_SUB(0);
 
     memset(tiles, 0, 64 * TILE_BYTES);
-    memset(map, 0, 2048);
+    memset(factoryMap, 0, 2048);
 
     createTile(tiles, TILE_FLOOR, 0, 0);
     createTile(tiles, TILE_GRID, 1, 1);
@@ -74,26 +94,22 @@ void renderInit(void)
     BG_PALETTE_SUB[1] = RGB15(5, 7, 10);
     BG_PALETTE_SUB[2] = RGB15(10, 13, 18);
 
-    for (int y = 0; y < MAP_HEIGHT; y++)
+    BG_PALETTE_SUB[3] = RGB15(0, 24, 12);
+    BG_PALETTE_SUB[4] = RGB15(5, 20, 31);
+    BG_PALETTE_SUB[5] = RGB15(31, 18, 2);
+    BG_PALETTE_SUB[6] = RGB15(25, 8, 25);
+    BG_PALETTE_SUB[7] = RGB15(31, 8, 8);
+    BG_PALETTE_SUB[8] = RGB15(5, 27, 25);
+    BG_PALETTE_SUB[9] = RGB15(25, 25, 5);
+    BG_PALETTE_SUB[10] = RGB15(18, 18, 24);
+
+    for (int i = 1; i <= 8; i++)
     {
-        for (int x = 0; x < MAP_WIDTH; x++)
-        {
-            int vertical = (x % 2 == 1);
-            int horizontal = (y % 2 == 1);
-
-            int tile;
-
-            if (vertical && horizontal)
-                tile = TILE_GRID;
-            else if (vertical)
-                tile = TILE_CORNER;
-            else if (horizontal)
-                tile = TILE_PLAIN;
-            else
-                tile = TILE_FLOOR;
-
-            map[y * MAP_WIDTH + x] = tile;
-        }
+        createMachineTile(
+            tiles,
+            4 + i,
+            2 + i
+        );
     }
 
     oamInit(&oamSub, SpriteMapping_Bmp_1D_128, false);
@@ -132,7 +148,75 @@ void renderInit(void)
 
 void renderFactory(const GameState *game)
 {
-    (void)game;
+    if (game == NULL || factoryMap == NULL)
+        return;
+
+    for (int y = 0; y < MAP_HEIGHT; y++)
+    {
+        for (int x = 0; x < MAP_WIDTH; x++)
+        {
+            int vertical = (x % 2 == 1);
+            int horizontal = (y % 2 == 1);
+
+            int tile;
+
+            if (vertical && horizontal)
+                tile = TILE_GRID;
+            else if (vertical)
+                tile = TILE_CORNER;
+            else if (horizontal)
+                tile = TILE_PLAIN;
+            else
+                tile = TILE_FLOOR;
+
+            factoryMap[y * MAP_WIDTH + x] = tile;
+        }
+    }
+
+    for (int i = 0; i < game->factory.building_count; i++)
+    {
+        const Building *building =
+            &game->factory.buildings[i];
+
+        if (building->type < BUILDING_EXTRACTOR ||
+            building->type > BUILDING_BALANCER)
+            continue;
+
+        int width;
+        int height;
+
+        factoryGetBuildingSize(
+            (BuildingType)building->type,
+            building->rotation,
+            &width,
+            &height
+        );
+
+        int startX =
+            16 + (building->x - game->world.camera.x) * 2;
+
+        int startY =
+            12 + (building->y - game->world.camera.y) * 2;
+
+        int tile = 4 + building->type;
+
+        for (int y = 0; y < height * 2; y++)
+        {
+            for (int x = 0; x < width * 2; x++)
+            {
+                int screenX = startX + x;
+                int screenY = startY + y;
+
+                if (screenX < 0 || screenX >= MAP_WIDTH ||
+                    screenY < 0 || screenY >= MAP_HEIGHT)
+                    continue;
+
+                factoryMap[
+                    screenY * MAP_WIDTH + screenX
+                ] = tile;
+            }
+        }
+    }
 }
 
 void renderControls(const GameState *game)
