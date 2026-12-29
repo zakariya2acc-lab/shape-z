@@ -181,6 +181,44 @@ unsigned int gameGetHubLevel(const GameState *game)
     return 0;
 }
 
+int gameIsBuildingUnlocked(const GameState *game, BuildingType type)
+{
+    if (game == 0)
+        return 0;
+
+    unsigned int delivered = game->hub.shapes_delivered;
+    unsigned int colors = game->colors_extracted;
+
+    switch (type)
+    {
+        case BUILDING_EXTRACTOR:
+        case BUILDING_BELT:
+        case BUILDING_DELETE:
+            return 1;
+
+        case BUILDING_CUTTER:
+            return delivered >= 10;
+
+        case BUILDING_ROTATER:
+            return delivered >= 25;
+
+        case BUILDING_PAINTER:
+            return delivered >= 25 && colors >= 10;
+
+        case BUILDING_MIXER:
+            return delivered >= 50 && colors >= 25;
+
+        case BUILDING_STACKER:
+            return delivered >= 100;
+
+        case BUILDING_BALANCER:
+            return delivered >= 100 && colors >= 50;
+
+        default:
+            return 0;
+    }
+}
+
 /* Production milestones count successful extractor output only. */
 unsigned int gameGetProductionLevel(const GameState *game)
 {
