@@ -178,6 +178,11 @@ void mixerUpdate(
         if (!state->has_first_color)
             continue;
 
+        /* Do not consume the second color unless there is room
+           to create the mixed output item. */
+        if (items->item_count >= MAX_ITEMS)
+            continue;
+
         int secondReceived = 0;
 
         if (state->first_input == 1)
