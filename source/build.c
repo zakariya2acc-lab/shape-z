@@ -10,13 +10,28 @@ static int canPlaceWithBelts(const WorldState *world,
     if (!factoryCanPlace(factory, type, x, y, rotation))
         return 0;
 
-    /* Extractors must stand directly on a generated resource patch. */
-    if (type == BUILDING_EXTRACTOR &&
-        worldGetResourceAt(world, x, y, 0) == WORLD_RESOURCE_NONE)
-        return 0;
-
     int width = 1, height = 1;
     factoryGetBuildingSize(type, rotation, &width, &height);
+
+    /* Every extractor footprint cell must belong to the same resource patch. */
+    if (type == BUILDING_EXTRACTOR)
+    {
+        unsigned char sourceIndex = 0;
+        WorldResourceType sourceType =
+            worldGetResourceAt(world, x, y, &sourceIndex);
+        if (sourceType == WORLD_RESOURCE_NONE)
+            return 0;
+
+        for (int dy = 0; dy < height; dy++)
+            for (int dx = 0; dx < width; dx++)
+            {
+                unsigned char cellIndex = 0;
+                WorldResourceType cellType =
+                    worldGetResourceAt(world, x + dx, y + dy, &cellIndex);
+                if (cellType != sourceType || cellIndex != sourceIndex)
+                    return 0;
+            }
+    }
     for (int dy = 0; dy < height; dy++)
         for (int dx = 0; dx < width; dx++)
         {
