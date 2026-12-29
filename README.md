@@ -6,8 +6,9 @@ A Nintendo DS / DSi homebrew factory-building game inspired by Shapez.
 
 - 256 x 256 seeded world with shape and color resource deposits.
 - Original-style factory graphics and machine sprites generated during CI.
-- Extractor, conveyor, cutter, rotater, painter, mixer, stacker, two-input balancer and item trash station.
-- Belt drawing with continuous orthogonal paths and moving items.
+- Extractor, conveyor, cutter, rotater, painter, mixer, stacker, two-input balancer, item trash station and paired underground tunnels.
+- Belt drawing with continuous orthogonal paths, visible shape geometry and layers on moving items.
+- Paired tunnel endpoints that transfer items between distant belt sections.
 - Hub delivery with exact shape-code matching and rejected-item counting.
 - Four progressive Hub objectives: full star, full circle, red circle and a two-layer red circle.
 - Machine unlocks tied to delivery and color-production milestones.
@@ -27,6 +28,7 @@ A Nintendo DS / DSi homebrew factory-building game inspired by Shapez.
 | Stylus tap | Place a machine |
 | Stylus drag with Belt selected | Draw a belt path |
 | Stylus tap with Delete selected | Delete a machine or belt |
+| Tunnel tool | Place two endpoints; their links are bidirectional |
 | Stylus drag with Move selected | Move a machine |
 | Start | Save the current slot |
 
