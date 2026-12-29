@@ -310,7 +310,13 @@ static const Item *findRenderItem(
 
 static int getItemColor(const Item *item)
 {
-    if (item == NULL || item->type != ITEM_SHAPE)
+    if (item == NULL)
+        return COLOR_WHITE;
+
+    if (item->type == ITEM_COLOR)
+        return (int)item->data.color;
+
+    if (item->type != ITEM_SHAPE)
         return COLOR_WHITE;
 
     for (int layer = 0;
