@@ -26,37 +26,69 @@ static void getBeltDestination(const BeltSegment *segment, int *x, int *y)
     }
 }
 
+typedef struct
+{
+    const char *code;
+    const char *name;
+    unsigned int cumulative_goal;
+} HubOrder;
+
+static const HubOrder hubOrders[] =
+{
+    { "SuSuSuSu", "FULL STAR", 10 },
+    { "CuCuCuCu", "FULL CIRCLE", 25 },
+    { "CrCrCrCr", "RED CIRCLE", 50 },
+    { "CrCrCrCr:CrCrCrCr", "2-LAYER RED CIRCLE", 100 },
+    { "RuRuRuRu", "FULL RECTANGLE", 150 },
+    { "WuWuWuWu", "FULL WINDMILL", 200 },
+    { "SwSwSwSw", "WHITE STAR", 250 },
+    { "CyCyCyCy:CyCyCyCy", "2-LAYER CYAN CIRCLE", 300 }
+};
+
+#define HUB_ORDER_COUNT (sizeof(hubOrders) / sizeof(hubOrders[0]))
+#define HUB_ORDER_CYCLE 300u
+
+static unsigned int hubOrderIndex(unsigned int delivered)
+{
+    unsigned int withinCycle = delivered % HUB_ORDER_CYCLE;
+    for (unsigned int i = 0; i < HUB_ORDER_COUNT; i++)
+        if (withinCycle < hubOrders[i].cumulative_goal)
+            return i;
+    return HUB_ORDER_COUNT - 1;
+}
+
+static unsigned int hubPreviousGoal(unsigned int index)
+{
+    return index == 0 ? 0 : hubOrders[index - 1].cumulative_goal;
+}
+
 const char *hubGetTargetCode(unsigned int delivered)
 {
-    if (delivered < 10)
-        return "SuSuSuSu";
-
-    if (delivered < 25)
-        return "CuCuCuCu";
-
-    if (delivered < 50)
-        return "CrCrCrCr";
-
-    return "CuCuCuCu:CrCrCrCr";
+    return hubOrders[hubOrderIndex(delivered)].code;
 }
 
 const char *hubGetTargetName(unsigned int delivered)
 {
-    if (delivered < 10)
-        return "FULL STAR";
-    if (delivered < 25)
-        return "FULL CIRCLE";
-    if (delivered < 50)
-        return "RED CIRCLE";
-    return "2-LAYER RED CIRCLE";
+    return hubOrders[hubOrderIndex(delivered)].name;
 }
 
 unsigned int hubGetTaskGoal(unsigned int delivered)
 {
-    if (delivered < 10) return 10;
-    if (delivered < 25) return 25;
-    if (delivered < 50) return 50;
-    return 100;
+    unsigned int index = hubOrderIndex(delivered);
+    return hubOrders[index].cumulative_goal - hubPreviousGoal(index);
+}
+
+unsigned int hubGetTaskProgress(unsigned int delivered)
+{
+    unsigned int withinCycle = delivered % HUB_ORDER_CYCLE;
+    unsigned int index = hubOrderIndex(delivered);
+    return withinCycle - hubPreviousGoal(index);
+}
+
+unsigned int hubGetTaskLevel(unsigned int delivered)
+{
+    return (delivered / HUB_ORDER_CYCLE) * HUB_ORDER_COUNT +
+           hubOrderIndex(delivered) + 1;
 }
 
 void hubInit(HubState *hub)
