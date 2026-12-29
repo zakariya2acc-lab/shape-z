@@ -578,7 +578,21 @@ int main(void)
             game.world.camera.x, game.world.camera.y, game.world.zoom);
         printf("--------------------------------\n");
 
-        if (selected == 0)
+        if (selected != TOOL_DELETE_INDEX &&
+            selected != TOOL_MOVE_INDEX &&
+            !gameIsBuildingUnlocked(&game, buildingTypes[selected]))
+        {
+            printf(" MACHINE LOCKED\n");
+            if (selected == 2) printf(" DELIVER 10 SHAPES\n");
+            else if (selected == 3) printf(" DELIVER 45 SHAPES\n");
+            else if (selected == 4) printf(" 120 SHAPES + 5 COLOURS\n");
+            else if (selected == 5) printf(" 155 SHAPES + 20 COLOURS\n");
+            else if (selected == 6) printf(" DELIVER 240 SHAPES\n");
+            else if (selected == 7) printf(" DELIVER 65 SHAPES\n");
+            else if (selected == 8) printf(" DELIVER 10 SHAPES\n");
+            else if (selected == 9) printf(" DELIVER 90 SHAPES\n");
+        }
+        else if (selected == 0)
         {
             printf(" GOLD PATCH LEFT: STAR SHAPES\n");
             printf(" RED PATCH RIGHT: COLOUR\n");
@@ -601,8 +615,6 @@ int main(void)
             printf(" DRAG MACHINE TO NEW POSITION\n");
         else if (selected == 1)
             printf(" DRAG FROM OUTLET TO HUB ENTRY\n");
-        else if (!gameIsBuildingUnlocked(&game, buildingTypes[selected]))
-            printf(" LOCKED - COMPLETE HUB ORDERS\n");
         else
             printf(" HOLD PREVIEW / RELEASE TO PLACE\n");
 
