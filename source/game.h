@@ -1,4 +1,5 @@
 
+
 #ifndef GAME_H
 #define GAME_H
 
@@ -16,6 +17,7 @@
 #include "painter.h"
 #include "mixer.h"
 #include "stacker.h"
+#include "balancer.h"
 
 typedef struct {
     WorldState world;
@@ -34,6 +36,7 @@ typedef struct {
     PainterSystem painters;
     MixerSystem mixers;
     StackerSystem stackers;
+    BalancerSystem balancers;
 
     unsigned char running;
     unsigned char paused;
