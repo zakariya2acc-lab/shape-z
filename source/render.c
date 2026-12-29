@@ -15,7 +15,7 @@
 #define TILE_FLOOR 1
 #define TILE_GRID 2
 #define TILE_CORNER 3
-#define TILE_PLAIN 4
+#define TILE_PLAIN 4\n#define TILE_SHAPE_SOURCE 5\n#define TILE_COLOR_SOURCE 6
 
 #define MACHINE_COUNT 8
 #define FIRST_MACHINE_SPRITE 1
@@ -88,7 +88,7 @@ static void createTile(
     }
 }
 
-static void rotatePixels(
+static void createResourceTile(u8 *tiles, int tileNumber, int paletteIndex)\n{\n    u8 *tile = tiles + tileNumber * TILE_BYTES;\n    for (int y = 0; y < 8; y++)\n        for (int x = 0; x < 8; x++)\n        {\n            int dx = x - 3;\n            int dy = y - 3;\n            tile[y * 8 + x] = (dx == 0 || dy == 0 || (dx * dx + dy * dy <= 2)) ? paletteIndex : 1;\n        }\n}\n\nstatic void rotatePixels(
     const u16 *source,
     int sourceWidth,
     int sourceHeight,
@@ -393,11 +393,11 @@ void renderInit(void)
     createTile(tiles, TILE_FLOOR, 0, 0);
     createTile(tiles, TILE_GRID, 1, 1);
     createTile(tiles, TILE_CORNER, 1, 0);
-    createTile(tiles, TILE_PLAIN, 0, 1);
+    createTile(tiles, TILE_PLAIN, 0, 1);\n    createResourceTile(tiles, TILE_SHAPE_SOURCE, 3);\n    createResourceTile(tiles, TILE_COLOR_SOURCE, 4);
 
     BG_PALETTE_SUB[0] = RGB15(3, 4, 7);
     BG_PALETTE_SUB[1] = RGB15(5, 7, 10);
-    BG_PALETTE_SUB[2] = RGB15(10, 13, 18);
+    BG_PALETTE_SUB[2] = RGB15(10, 13, 18);\n    BG_PALETTE_SUB[3] = RGB15(28, 20, 4);\n    BG_PALETTE_SUB[4] = RGB15(4, 24, 28);
 
     oamInit(
         &oamSub,
