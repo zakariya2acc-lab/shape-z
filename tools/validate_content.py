@@ -7,6 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 HUB_SOURCE = ROOT / "source" / "hub.c"
+GAME_SOURCE = ROOT / "source" / "game.c"
 
 SHAPE_CODES = set("CRWS")
 COLOR_CODES = set("rgby pcwu".replace(" ", ""))
@@ -65,6 +66,30 @@ def main() -> int:
 
     for code, name, _ in campaign + freeplay:
         validate_shape_code(code, name)
+
+    # Unlocks must be available by the first Hub order that requires each machine.
+    game_source = GAME_SOURCE.read_text(encoding="utf-8")
+    unlock_checks = {
+        "BUILDING_CUTTER": 25,
+        "BUILDING_ROTATER": 45,
+        "BUILDING_PAINTER": 90,
+        "BUILDING_MIXER": 155,
+        "BUILDING_STACKER": 240,
+    }
+    for machine, first_needed in unlock_checks.items():
+        match = re.search(
+            rf"case {machine}:\\s*(?:case [A-Z_]+:\\s*)*"
+            rf"return delivered >= (\\d+)",
+            game_source,
+        )
+        if match is None:
+            raise ValueError(f"Missing unlock rule for {machine}")
+        unlock_at = int(match.group(1))
+        if unlock_at > first_needed:
+            raise ValueError(
+                f"{machine} unlocks at {unlock_at}, after its first "
+                f"campaign use at {first_needed}"
+            )
 
     if any(len(code.split(":")) != 4 for code, _, _ in freeplay):
         raise ValueError("Every freeplay recipe must use four shape layers")
