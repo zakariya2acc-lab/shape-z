@@ -14,6 +14,7 @@ typedef struct
     unsigned short building_id;
     unsigned int pending_item;
     ShapeData first_shape;
+    unsigned char first_input;
     unsigned char has_first_shape;
     unsigned char active;
 } StackerState;
