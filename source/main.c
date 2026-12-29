@@ -195,6 +195,31 @@ int main(void)
 
         inputUpdate(&input);
 
+        if (input.pressed & KEY_SELECT)
+            game.paused = !game.paused;
+
+        if (game.paused)
+        {
+            if (input.pressed & KEY_A || input.pressed & KEY_B)
+                gameResume(&game);
+            if (input.pressed & KEY_X)
+                gameSaveSlot(&game, game.current_slot);
+
+            consoleSelect(&topConsole);
+            consoleClear();
+            printf("\\n       SHAPEZ DSi");
+            printf("\\n\\n       GAME PAUSED");
+            printf("\\n\\n    A / B: RESUME");
+            printf("\\n    X: SAVE SLOT");
+            printf("\\n    SELECT: RESUME");
+            printf("\\n\\n    HUB LEVEL: %u", gameGetHubLevel(&game));
+            printf("\\n    DELIVERED: %u", game.hub.shapes_delivered);
+            printf("\\n    PLAY TIME: %u sec", game.total_playtime);
+            renderFactory(&game);
+            renderUpdate();
+            continue;
+        }
+
         if (input.touching)
         {
             lastTouchX = input.touch_x;
@@ -533,26 +558,23 @@ int main(void)
         consoleSelect(&topConsole);
         consoleClear();
 
-        printf(" SHAPEZ DSi / FACTORY\\n");
-        printf("================================\\n");
-        printf(" SCREEN: %s\\n", controlScreen == 0 ? "UPPER / TOOLS" : "LOWER / MAP");
+        printf(" SHAPEZ DSi   FACTORY\\n");
         printf(" TOOL: %-22s\\n", buildingNames[selected]);
         printf("--------------------------------\\n");
-        printf(" HUB / ORDER %02u\\n", gameGetHubLevel(&game));
-        printf(" %s\\n", hubGetTargetName(game.hub.shapes_delivered));
+        printf(" HUB %02u | %s\\n",
+            gameGetHubLevel(&game),
+            hubGetTargetName(game.hub.shapes_delivered));
         printf(" CODE: %s\\n", hubGetTargetCode(game.hub.shapes_delivered));
         printProgressBar(
             hubGetTaskProgress(game.hub.shapes_delivered),
             hubGetTaskGoal(game.hub.shapes_delivered));
         printf("\\n");
-        printf(" ACCEPTED %u  REJECTED %u\\n",
+        printf(" ACCEPT %u  REJECT %u\\n",
             game.hub.shapes_delivered, game.hub.items_rejected);
-        printf("--------------------------------\\n");
-        printf(" PRODUCED: %u SHAPES\\n", game.shapes_extracted);
-        printf(" COLOURS:  %u\\n", game.colors_extracted);
-        printf(" MACHINES: %u  BELTS: %u\\n",
+        printf(" OUT %uS %uC  M%u B%u\\n",
+            game.shapes_extracted, game.colors_extracted,
             game.factory.building_count, game.belts.segment_count);
-        printf(" MAP: X%03d Y%03d ZOOM %u\\n",
+        printf(" MAP %03d,%03d Z%u\\n",
             game.world.camera.x, game.world.camera.y, game.world.zoom);
         printf("--------------------------------\\n");
 
@@ -560,8 +582,8 @@ int main(void)
         {
             printf(" GOLD PATCH LEFT: STAR SHAPES\\n");
             printf(" CYAN PATCH RIGHT: COLOUR\\n");
-            printf(" START STAR: ROTATE EXTRACTOR RIGHT\\n");
-            printf(" BELT OUTLET TO HUB ON THE RIGHT\\n");
+            printf(" ROTATE EXTRACTOR RIGHT TO HUB\\n");
+            printf(" DRAW BELT FROM OUTLET TO HUB\\n");
         }
         else if (selected == 8)
         {
@@ -587,19 +609,18 @@ int main(void)
         if (selected < 8 && selected != 1)
         {
             static const char *facing[4] = { "UP", "RIGHT", "DOWN", "LEFT" };
-            printf(" MACHINE OUTLET: %s\\n",
-                facing[game.build.rotation & 3]);
+            printf(" OUTLET: %s\\n", facing[game.build.rotation & 3]);
         }
 
         printf("--------------------------------\\n");
-        printf(" DOUBLE DOWN: MAP CONTROL\\n");
-        printf(" DOUBLE UP: TOOL CONTROL\\n");
+        printf(" 2x DOWN: MAP   2x UP: TOOLS\\n");
         if (controlScreen == 0)
             printf(" LEFT/RIGHT: SELECT TOOL\\n");
         else
-            printf(" D-PAD: PAN MAP\\n");
-        printf(" A: ROTATE  B: CANCEL  START: SAVE\\n");
-        printf(" STORAGE: %s\\n", game.storage_ready ? "ON" : "OFF");
+            printf(" D-PAD: MOVE CAMERA\\n");
+        printf(" A: ROTATE B: CANCEL START: SAVE\\n");
+        printf(" SELECT: PAUSE  SAVE: %s\\n",
+            game.storage_ready ? "ON" : "OFF");
 
         renderFactory(&game);
         renderControls(&game);
