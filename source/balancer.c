@@ -116,17 +116,21 @@ void balancerUpdate(
         if (state == 0)
             continue;
 
-        int inputX;
-        int inputY;
+        int input1X;
+        int input1Y;
+        int input2X;
+        int input2Y;
         int output1X;
         int output1Y;
         int output2X;
         int output2Y;
 
-        machineGetInputPosition(
+        /* A balancer merges either input lane, then distributes items
+           across both output lanes in alternating order. */
+        machineGetDualInputPositions(
             building,
-            &inputX,
-            &inputY
+            &input1X, &input1Y,
+            &input2X, &input2Y
         );
 
         machineGetDualOutputPositions(
@@ -142,11 +146,9 @@ void balancerUpdate(
             unsigned int itemID = 0;
 
             if (!takeItem(
-                belts,
-                items,
-                inputX,
-                inputY,
-                &itemID))
+                belts, items, input1X, input1Y, &itemID) &&
+                !takeItem(
+                belts, items, input2X, input2Y, &itemID))
                 continue;
 
             state->pending_item = itemID;
