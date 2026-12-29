@@ -13,6 +13,9 @@ jobs:
       - name: Get project files
         uses: actions/checkout@v4
 
+      - name: Validate campaign and freeplay recipes
+        run: python3 tools/validate_content.py
+
       - name: Download original Shapez sprites
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/tobspr-games/shapez.io.git /tmp/shapez-original
