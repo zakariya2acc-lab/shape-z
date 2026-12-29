@@ -708,107 +708,127 @@ int main(void)
         }
         else
         {
-        printf(" SHAPEZ DSi / FACTORY\n");
-        printf(" TOOL: %-18s\n", buildingNames[selected]);
-        printf("------------------------\n");
-        printf(" HUB LEVEL: %02u\n", gameGetHubLevel(&game));
-        printf(" ORDER: %.19s\n",
-            hubGetTargetName(game.hub.shapes_delivered));
-        printf(" PROGRESS");
-        printProgressBar(
-            hubGetTaskProgress(game.hub.shapes_delivered),
-            hubGetTaskGoal(game.hub.shapes_delivered));
-        printf("\n");
-        printf(" ACCEPT: %u  REJECT: %u\n",
-            game.hub.shapes_delivered, game.hub.items_rejected);
-        printf(" OUTPUT: %uS %uC\n",
-            game.shapes_extracted, game.colors_extracted);
-        printf(" UPGRADE TOKENS: %u (Y)\n", game.upgrade_tokens);
-        printf(" MACHINES %u  BELTS %u\n",
-            game.factory.building_count, game.belts.segment_count);
-        printf(" MAP %03d,%03d Z%u\n",
-            game.world.camera.x, game.world.camera.y, game.world.zoom);
-        printf("------------------------\n");
-
-        if (selected != TOOL_DELETE_INDEX &&
-            selected != TOOL_MOVE_INDEX &&
-            !gameIsBuildingUnlocked(&game, buildingTypes[selected]))
-        {
-            printf(" MACHINE LOCKED\n");
-            if (selected == 2) printf(" DELIVER 10 SHAPES\n");
-            else if (selected == 3) printf(" DELIVER 45 SHAPES\n");
-            else if (selected == 4) printf(" 90 SHAPES + 5 COLOURS\n");
-            else if (selected == 5) printf(" 155 SHAPES + 20 COLOURS\n");
-            else if (selected == 6) printf(" DELIVER 240 SHAPES\n");
-            else if (selected == 7) printf(" DELIVER 65 SHAPES\n");
-            else if (selected == 8) printf(" DELIVER 10 SHAPES\n");
-            else if (selected == 9) printf(" DELIVER 90 SHAPES\n");
-        }
-        else if (selected == 0)
-        {
-            printf(" GOLD LEFT: CIRCLE SHAPE SOURCE\n");
-            printf(" RED RIGHT: COLOUR SOURCE\n");
-            printf(" A ROTATE: OUTPUT RIGHT TO HUB\n");
-            printf(" RED OUTPUT LEFT TO PAINTER\n");
-        }
-        else if (selected == 8)
-        {
-            printf(" TRASH ACCEPTS ANY ITEM TYPE\n");
-            printf(" CONNECT ITS INPUT TO A BELT\n");
-        }
-        else if (selected == 9)
-        {
-            printf(" PLACE TWO TUNNEL ENDS\n");
-            printf(" CONNECT BELT TO EACH PORT\n");
-        }
-        else if (selected == 2)
-            printf(" CUTTER: 1 INPUT / 2 OUTPUTS\n");
-        else if (selected == 3)
-        {
-            static const char *rotationNames[3] = {
-                "CLOCKWISE", "COUNTER-CLOCKWISE", "180 DEGREES"
+            static const char *toolShort[BUILDING_TYPE_COUNT] = {
+                "EXT", "BEL", "CUT", "ROT",
+                "PAI", "MIX", "STK", "BAL",
+                "TRS", "TUN", "DEL", "MOV"
             };
-            printf(" ROTATER MODE: %s\n", rotationNames[rotaterMode]);
-            printf(" X: CHANGE ROTATION MODE\n");
-        }
-        else if (selected == 4)
-            printf(" PAINTER: SHAPE + COLOUR INPUTS\n");
-        else if (selected == 5)
-            printf(" MIXER: TWO COLOURS IN / MIXED OUT\n");
-        else if (selected == 6)
-            printf(" STACKER: TWO SHAPES IN / LAYERS OUT\n");
-        else if (selected == 7)
-            printf(" BALANCER: TWO INPUTS / TWO OUTPUTS\n");
-        else if (selected == TOOL_DELETE_INDEX)
-            printf(" TAP MACHINE OR BELT TO DELETE\n");
-        else if (selected == TOOL_MOVE_INDEX)
-            printf(" DRAG MACHINE TO NEW POSITION\n");
-        else if (selected == 1)
-            printf(" DRAG FROM OUTLET TO HUB ENTRY\n");
-        else
-            printf(" HOLD PREVIEW / RELEASE TO PLACE\n");
 
-        if (selected < 8 && selected != 1)
-        {
-            static const char *facing[4] = { "UP", "RIGHT", "DOWN", "LEFT" };
-            printf(" OUTLET: %s\n", facing[game.build.rotation & 3]);
-        }
+            printf(" SHAPEZ DSi / FACTORY\\n");
+            printf(" TOOLS  (- LOCKED)\\n");
 
-        printf("------------------------\n");
-        printf(" 2x DOWN: MAP   2x UP: TOOLS\n");
-        if (controlScreen == 0)
-        {
-            printf(" LEFT/RIGHT: SELECT TOOL\n");
-            printf(" A: ROTATE  B: CANCEL\n");
-        }
-        else
-        {
-            printf(" D-PAD: MOVE CAMERA\n");
-            printf(" B: CENTER ON HUB\n");
-        }
-        printf(" SELECT: PAUSE  START: SAVE\n");
-        printf(" STORAGE: %s\n",
-            game.storage_ready ? "ON" : "OFF");
+            for (int row = 0; row < 3; row++)
+            {
+                printf(" ");
+                for (int column = 0; column < 4; column++)
+                {
+                    int index = row * 4 + column;
+                    char marker = ' ';
+
+                    if (index == selected)
+                        marker = '>';
+                    else if (index != TOOL_MOVE_INDEX &&
+                             !gameIsBuildingUnlocked(
+                                 &game, buildingTypes[index]))
+                        marker = '-';
+
+                    printf("%c%-3s ", marker, toolShort[index]);
+                }
+                printf("\\n");
+            }
+
+            printf(" TOOL: %-18s\\n", buildingNames[selected]);
+            printf("------------------------\\n");
+            printf(" HUB LEVEL: %02u\\n", gameGetHubLevel(&game));
+            printf(" ORDER: %.19s\\n",
+                hubGetTargetName(game.hub.shapes_delivered));
+            printf(" PROGRESS");
+            printProgressBar(
+                hubGetTaskProgress(game.hub.shapes_delivered),
+                hubGetTaskGoal(game.hub.shapes_delivered));
+            printf("\\n");
+            printf(" ACCEPT:%u REJECT:%u\\n",
+                game.hub.shapes_delivered, game.hub.items_rejected);
+            printf(" OUTPUT:%uS %uC TOKENS:%u\\n",
+                game.shapes_extracted, game.colors_extracted,
+                game.upgrade_tokens);
+            printf(" MACHINES:%u BELTS:%u\\n",
+                game.factory.building_count, game.belts.segment_count);
+            printf("------------------------\\n");
+
+            if (selected != TOOL_DELETE_INDEX &&
+                selected != TOOL_MOVE_INDEX &&
+                !gameIsBuildingUnlocked(&game, buildingTypes[selected]))
+            {
+                printf(" MACHINE LOCKED\\n");
+                if (selected == 2) printf(" DELIVER 10 SHAPES\\n");
+                else if (selected == 3) printf(" DELIVER 45 SHAPES\\n");
+                else if (selected == 4) printf(" 90 SHAPES + 5 COLOURS\\n");
+                else if (selected == 5) printf(" 155 SHAPES + 20 COLOURS\\n");
+                else if (selected == 6) printf(" DELIVER 240 SHAPES\\n");
+                else if (selected == 7) printf(" DELIVER 65 SHAPES\\n");
+                else if (selected == 8) printf(" DELIVER 10 SHAPES\\n");
+                else if (selected == 9) printf(" DELIVER 90 SHAPES\\n");
+            }
+            else if (selected == 0)
+            {
+                printf(" GOLD LEFT: CIRCLE SOURCE\\n");
+                printf(" RED RIGHT: COLOUR SOURCE\\n");
+                printf(" A ROTATE: OUTPUT TO HUB\\n");
+                printf(" RED OUTPUT: PAINTER INPUT\\n");
+            }
+            else if (selected == 8)
+            {
+                printf(" TRASH ACCEPTS ANY ITEM\\n");
+                printf(" CONNECT INPUT TO A BELT\\n");
+            }
+            else if (selected == 9)
+            {
+                printf(" PLACE TWO TUNNEL ENDS\\n");
+                printf(" CONNECT BELT TO EACH PORT\\n");
+            }
+            else if (selected == 2)
+                printf(" CUTTER: 1 INPUT / 2 OUTPUTS\\n");
+            else if (selected == 3)
+            {
+                static const char *rotationNames[3] = {
+                    "CLOCKWISE", "COUNTER-CLOCKWISE", "180 DEGREES"
+                };
+                printf(" ROTATER: %s\\n", rotationNames[rotaterMode]);
+                printf(" X: CHANGE ROTATION MODE\\n");
+            }
+            else if (selected == 4)
+                printf(" PAINTER: SHAPE + COLOUR\\n");
+            else if (selected == 5)
+                printf(" MIXER: TWO COLOURS IN\\n");
+            else if (selected == 6)
+                printf(" STACKER: TWO SHAPES IN\\n");
+            else if (selected == 7)
+                printf(" BALANCER: TWO INPUTS\\n");
+            else if (selected == TOOL_DELETE_INDEX)
+                printf(" TAP MACHINE OR BELT TO DELETE\\n");
+            else if (selected == TOOL_MOVE_INDEX)
+                printf(" DRAG MACHINE TO MOVE IT\\n");
+            else if (selected == 1)
+                printf(" DRAG FROM OUTLET TO HUB\\n");
+            else
+                printf(" HOLD PREVIEW / RELEASE TO PLACE\\n");
+
+            printf("------------------------\\n");
+            printf(" 2x DOWN: MAP / 2x UP: TOOLS\\n");
+            if (controlScreen == 0)
+            {
+                printf(" LEFT/RIGHT: SELECT TOOL\\n");
+                printf(" A: ROTATE  B: CANCEL\\n");
+            }
+            else
+            {
+                printf(" D-PAD: MOVE CAMERA\\n");
+                printf(" B: CENTER ON HUB\\n");
+            }
+            printf(" SELECT: PAUSE  START: SAVE\\n");
+            printf(" STORAGE: %s\\n",
+                game.storage_ready ? "ON" : "OFF");
         }
 
         renderFactory(&game);
