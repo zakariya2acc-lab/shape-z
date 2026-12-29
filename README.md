@@ -1,27 +1,41 @@
 # Shapez DSi
 
-A Nintendo DS / DSi homebrew recreation
-of the Shapez factory-building game.
+A Nintendo DS / DSi homebrew factory-building game inspired by Shapez.
 
-## Project
+## Current features
 
-- Language: C
-- Platform: Nintendo DS / DSi
-- SDK: BlocksDS
-- Version: 0.1 Prototype
+- 256 x 256 seeded world with shape and color resource deposits.
+- Original-style factory graphics and machine sprites generated during CI.
+- Extractor, conveyor, cutter, rotater, painter, mixer, stacker and balancer systems.
+- Belt drawing with continuous orthogonal paths and moving items.
+- Hub delivery with exact shape-code matching and rejected-item counting.
+- Four progressive Hub objectives: full star, full circle, red circle and a two-layer red circle.
+- Machine unlocks tied to delivery and color-production milestones.
+- Move and delete tools, plus camera panning.
+- Three save slots, manual save and 10-second autosave when FAT storage is available.
 
-## Features
+## Controls
 
-- Dual-screen interface
-- Main menu
-- Three save slots
-- Factory interface
-- Touchscreen input
+| Input | Action |
+|---|---|
+| Left / Right | Select tool |
+| Hold L + D-pad | Move the world camera |
+| A | Rotate selected machine |
+| B | Cancel current tool action |
+| Stylus tap | Place a machine |
+| Stylus drag with Belt selected | Draw a belt path |
+| Stylus tap with Delete selected | Delete a machine or belt |
+| Stylus drag with Move selected | Move a machine |
+| Start | Save the current slot |
+
+## Save support
+
+Save files are stored as `shapez_slot1.sav`, `shapez_slot2.sav` and `shapez_slot3.sav` on the mounted FAT drive. On a DSi or compatible flashcart this requires working DLDI/FAT support. Emulators that do not expose a FAT drive will display saving as disabled.
 
 ## Build
 
-Build the project using BlocksDS.
+GitHub Actions builds the ROM with BlocksDS and uploads an artifact named **Shapez-DSi**. The original sprite archive is uploaded separately as **Shapez-Original-Sprites**.
 
 ## Status
 
-Early development.
+The main gameplay systems are implemented and the latest CI build is used as the current test candidate. Actual DSi / flashcart testing is still needed to verify touch feel, delivery layouts and persistent saves on hardware.
