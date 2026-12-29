@@ -40,12 +40,15 @@ typedef struct {
     unsigned char paused;
 
     unsigned int total_playtime;
+    unsigned int shapes_extracted;
+    unsigned int colors_extracted;
 } GameState;
 
 void gameInit(GameState *game);
 void gameStart(GameState *game, int slot);
 void gamePause(GameState *game);
 void gameResume(GameState *game);
+unsigned int gameGetProductionLevel(const GameState *game);
 
 int gameDeleteBuildingAt(
     GameState *game,
