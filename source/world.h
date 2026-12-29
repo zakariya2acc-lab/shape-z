@@ -1,3 +1,4 @@
+
 #ifndef WORLD_H
 #define WORLD_H
 
@@ -27,8 +28,13 @@ typedef struct {
     unsigned char zoom;
 } WorldState;
 
+/* World boundaries and cell coordinates. */
+int worldIsInside(int x, int y);
+
+/* Initialize the world and camera. */
 void worldInit(WorldState *world, unsigned int seed);
 
+/* Convert screen coordinates to world cell coordinates. */
 int worldScreenToCell(
     const WorldState *world,
     int screenX,
@@ -36,12 +42,23 @@ int worldScreenToCell(
     WorldPosition *position
 );
 
+/* Convert a world cell to its screen top-left position. */
+int worldCellToScreen(
+    const WorldState *world,
+    int cellX,
+    int cellY,
+    int *screenX,
+    int *screenY
+);
+
+/* Move the camera while keeping it inside the world. */
 void worldMoveCamera(
     WorldState *world,
     int dx,
     int dy
 );
 
+/* Change camera zoom. */
 void worldSetZoom(
     WorldState *world,
     int zoom
