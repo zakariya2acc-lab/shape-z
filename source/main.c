@@ -729,7 +729,7 @@ int main(void)
         }
         else if (selected == 0)
         {
-            printf(" GOLD LEFT: STAR SHAPE SOURCE\n");
+            printf(" GOLD LEFT: CIRCLE SHAPE SOURCE\n");
             printf(" RED RIGHT: COLOUR SOURCE\n");
             printf(" A ROTATE: OUTPUT RIGHT TO HUB\n");
             printf(" RED OUTPUT LEFT TO PAINTER\n");

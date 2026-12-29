@@ -588,8 +588,9 @@ static void updateWorldBackground(const GameState *game)
                     unsigned char resourceIndex = 0;
                     worldGetResourceAt(
                         &game->world, worldX, worldY, &resourceIndex);
-                    int shapeVariant =
-                        (resourceIndex % 12) % TILE_SHAPE_VARIANT_COUNT;
+                    int shapeVariant = resourceIndex == 11
+                        ? 0
+                        : (resourceIndex % 12) % TILE_SHAPE_VARIANT_COUNT;
                     tile = TILE_SHAPE_SOURCE +
                            shapeVariant * TILE_SUBTILE_COUNT;
                 }

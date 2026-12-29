@@ -37,11 +37,11 @@ typedef struct
    extract, cut, rotate, paint, mix and stack. */
 static const HubOrder hubOrders[] =
 {
-    { "SuSuSuSu", "FULL STAR", 10 },
-    { "CuCuCuCu", "FULL CIRCLE", 25 },
-    { "----CuCu", "HALF CIRCLE", 45 },
-    { "RuRuRuRu", "FULL RECTANGLE", 65 },
-    { "RuRu----", "HALF RECTANGLE", 90 },
+    { "CuCuCuCu", "FULL CIRCLE", 10 },
+    { "----CuCu", "HALF CIRCLE", 25 },
+    { "RuRuRuRu", "FULL RECTANGLE", 45 },
+    { "RuRu----", "HALF RECTANGLE", 65 },
+    { "Cu----Cu", "TWO CIRCLE QUADRANTS", 90 },
     { "Cu------", "ONE CIRCLE QUADRANT", 120 },
     { "CrCrCrCr", "RED CIRCLE", 155 },
     { "RrRr----", "HALF RED RECTANGLE", 195 },

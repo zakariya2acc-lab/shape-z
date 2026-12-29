@@ -26,7 +26,7 @@ void worldInit(WorldState *world, unsigned int seed)
 {
     if (world == 0) return;
     world->seed = seed;
-    /* Frame the starting star deposit and Hub together on screen. */
+    /* Frame the starting circle deposit and Hub together on screen. */
     world->camera.x = WORLD_WIDTH / 2;
     world->camera.y = WORLD_HEIGHT / 2;
     world->zoom = 1;
@@ -106,7 +106,10 @@ int worldGetShapeAt(const WorldState *world, int x, int y, ShapeData *shape)
     shape->layer_count = 1;
 
     /* Twelve source variants: four base geometries in three quadrant patterns. */
-    unsigned char geometry = (unsigned char)((index % 4) + 1);
+    /* The starter field makes the first original-style circle order. */
+    unsigned char geometry = index == 11
+        ? SHAPE_CIRCLE
+        : (unsigned char)((index % 4) + 1);
     unsigned char pattern = (unsigned char)(index / 4);
     unsigned char mask = pattern == 0 ? 0x1 : (pattern == 1 ? 0x5 : 0xF);
 
