@@ -51,6 +51,7 @@ void balancerInit(BalancerSystem *system)
 
 static int takeItem(
     BeltSystem *belts,
+    ItemPool *items,
     int x,
     int y,
     unsigned int *itemID
@@ -66,6 +67,18 @@ static int takeItem(
             segment->item_id == 0)
             continue;
 
+        Item *item = itemPoolGet(items, segment->item_id);
+
+        if (item == 0 || !itemIsValid(item))
+        {
+            if (item != 0)
+                itemPoolRemove(items, segment->item_id);
+
+            segment->item_id = 0;
+            segment->progress = 0;
+            continue;
+        }
+
         *itemID = segment->item_id;
         segment->item_id = 0;
         segment->progress = 0;
@@ -79,12 +92,14 @@ static int takeItem(
 void balancerUpdate(
     BalancerSystem *system,
     const Factory *factory,
-    BeltSystem *belts
+    BeltSystem *belts,
+    ItemPool *items
 )
 {
     if (system == 0 ||
         factory == 0 ||
-        belts == 0)
+        belts == 0 ||
+        items == 0)
         return;
 
     for (int i = 0; i < factory->building_count; i++)
@@ -128,6 +143,7 @@ void balancerUpdate(
 
             if (!takeItem(
                 belts,
+                items,
                 inputX,
                 inputY,
                 &itemID))
