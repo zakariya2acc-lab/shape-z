@@ -19,10 +19,10 @@
 #include "hub.h"
 
 typedef struct {
-    WorldState world;
     SaveManager saves;
     unsigned char storage_ready;
     unsigned char current_slot;
+    WorldState world;
     Factory factory;
     BuildState build;
     MoveState move;
