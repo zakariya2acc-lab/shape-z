@@ -1,4 +1,54 @@
+
 #include "build.h"
+
+static int canPlaceWithBelts(
+    const Factory *factory,
+    const BeltSystem *belts,
+    BuildingType type,
+    int x,
+    int y,
+    int rotation
+)
+{
+    if (factory == 0 || belts == 0)
+        return 0;
+
+    if (!factoryCanPlace(factory, type, x, y, rotation))
+        return 0;
+
+    int width = 1;
+    int height = 1;
+
+    factoryGetBuildingSize(
+        type,
+        rotation,
+        &width,
+        &height
+    );
+
+    for (int dy = 0; dy < height; dy++)
+    {
+        for (int dx = 0; dx < width; dx++)
+        {
+            int cellX = x + dx;
+            int cellY = y + dy;
+
+            for (int i = 0; i < belts->segment_count; i++)
+            {
+                const BeltSegment *segment = &belts->segments[i];
+
+                if (segment->active &&
+                    segment->x == cellX &&
+                    segment->y == cellY)
+                {
+                    return 0;
+                }
+            }
+        }
+    }
+
+    return 1;
+}
 
 void buildInit(BuildState *build)
 {
@@ -43,17 +93,22 @@ int buildUpdatePreview(
     BuildState *build,
     const WorldState *world,
     const Factory *factory,
+    const BeltSystem *belts,
     int screenX,
     int screenY
 )
 {
-    if (build == 0 || world == 0 || factory == 0)
+    if (build == 0 || world == 0 ||
+        factory == 0 || belts == 0)
         return 0;
 
     if (!build->active ||
         build->selected_type == BUILDING_NONE ||
         build->selected_type == BUILDING_DELETE)
+    {
+        build->preview_valid = 0;
         return 0;
+    }
 
     WorldPosition position;
 
@@ -69,8 +124,9 @@ int buildUpdatePreview(
 
     build->preview_position = position;
 
-    build->preview_valid = factoryCanPlace(
+    build->preview_valid = canPlaceWithBelts(
         factory,
+        belts,
         build->selected_type,
         position.x,
         position.y,
@@ -80,15 +136,32 @@ int buildUpdatePreview(
     return build->preview_valid;
 }
 
-int buildCommit(BuildState *build, Factory *factory)
+int buildCommit(
+    BuildState *build,
+    Factory *factory,
+    const BeltSystem *belts
+)
 {
-    if (build == 0 || factory == 0)
+    if (build == 0 || factory == 0 || belts == 0)
         return 0;
 
     if (!build->active ||
         !build->preview_valid ||
+        build->selected_type == BUILDING_NONE ||
         build->selected_type == BUILDING_DELETE)
         return 0;
+
+    if (!canPlaceWithBelts(
+        factory,
+        belts,
+        build->selected_type,
+        build->preview_position.x,
+        build->preview_position.y,
+        build->rotation))
+    {
+        build->preview_valid = 0;
+        return 0;
+    }
 
     int result = factoryPlace(
         factory,
