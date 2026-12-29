@@ -207,14 +207,14 @@ int main(void)
 
             consoleSelect(&topConsole);
             consoleClear();
-            printf("\\n       SHAPEZ DSi");
-            printf("\\n\\n       GAME PAUSED");
-            printf("\\n\\n    A / B: RESUME");
-            printf("\\n    X: SAVE SLOT");
-            printf("\\n    SELECT: RESUME");
-            printf("\\n\\n    HUB LEVEL: %u", gameGetHubLevel(&game));
-            printf("\\n    DELIVERED: %u", game.hub.shapes_delivered);
-            printf("\\n    PLAY TIME: %u sec", game.total_playtime);
+            printf("\n       SHAPEZ DSi");
+            printf("\n\n       GAME PAUSED");
+            printf("\n\n    A / B: RESUME");
+            printf("\n    X: SAVE SLOT");
+            printf("\n    SELECT: RESUME");
+            printf("\n\n    HUB LEVEL: %u", gameGetHubLevel(&game));
+            printf("\n    DELIVERED: %u", game.hub.shapes_delivered);
+            printf("\n    PLAY TIME: %u sec", game.total_playtime);
             renderFactory(&game);
             renderUpdate();
             continue;
@@ -558,68 +558,68 @@ int main(void)
         consoleSelect(&topConsole);
         consoleClear();
 
-        printf(" SHAPEZ DSi   FACTORY\\n");
-        printf(" TOOL: %-22s\\n", buildingNames[selected]);
-        printf("--------------------------------\\n");
-        printf(" HUB %02u | %s\\n",
+        printf(" SHAPEZ DSi   FACTORY\n");
+        printf(" TOOL: %-22s\n", buildingNames[selected]);
+        printf("--------------------------------\n");
+        printf(" HUB %02u | %s\n",
             gameGetHubLevel(&game),
             hubGetTargetName(game.hub.shapes_delivered));
-        printf(" CODE: %s\\n", hubGetTargetCode(game.hub.shapes_delivered));
+        printf(" CODE: %s\n", hubGetTargetCode(game.hub.shapes_delivered));
         printProgressBar(
             hubGetTaskProgress(game.hub.shapes_delivered),
             hubGetTaskGoal(game.hub.shapes_delivered));
-        printf("\\n");
-        printf(" ACCEPT %u  REJECT %u\\n",
+        printf("\n");
+        printf(" ACCEPT %u  REJECT %u\n",
             game.hub.shapes_delivered, game.hub.items_rejected);
-        printf(" OUT %uS %uC  M%u B%u\\n",
+        printf(" OUT %uS %uC  M%u B%u\n",
             game.shapes_extracted, game.colors_extracted,
             game.factory.building_count, game.belts.segment_count);
-        printf(" MAP %03d,%03d Z%u\\n",
+        printf(" MAP %03d,%03d Z%u\n",
             game.world.camera.x, game.world.camera.y, game.world.zoom);
-        printf("--------------------------------\\n");
+        printf("--------------------------------\n");
 
         if (selected == 0)
         {
-            printf(" GOLD PATCH LEFT: STAR SHAPES\\n");
-            printf(" RED PATCH RIGHT: COLOUR\\n");
-            printf(" ROTATE EXTRACTOR RIGHT TO HUB\\n");
-            printf(" DRAW BELT FROM OUTLET TO HUB\\n");
+            printf(" GOLD PATCH LEFT: STAR SHAPES\n");
+            printf(" RED PATCH RIGHT: COLOUR\n");
+            printf(" ROTATE EXTRACTOR RIGHT TO HUB\n");
+            printf(" DRAW BELT FROM OUTLET TO HUB\n");
         }
         else if (selected == 8)
         {
-            printf(" TRASH ACCEPTS ANY ITEM TYPE\\n");
-            printf(" CONNECT ITS INPUT TO A BELT\\n");
+            printf(" TRASH ACCEPTS ANY ITEM TYPE\n");
+            printf(" CONNECT ITS INPUT TO A BELT\n");
         }
         else if (selected == 9)
         {
-            printf(" PLACE TWO TUNNEL ENDS\\n");
-            printf(" CONNECT BELT TO EACH PORT\\n");
+            printf(" PLACE TWO TUNNEL ENDS\n");
+            printf(" CONNECT BELT TO EACH PORT\n");
         }
         else if (selected == TOOL_DELETE_INDEX)
-            printf(" TAP MACHINE OR BELT TO DELETE\\n");
+            printf(" TAP MACHINE OR BELT TO DELETE\n");
         else if (selected == TOOL_MOVE_INDEX)
-            printf(" DRAG MACHINE TO NEW POSITION\\n");
+            printf(" DRAG MACHINE TO NEW POSITION\n");
         else if (selected == 1)
-            printf(" DRAG FROM OUTLET TO HUB ENTRY\\n");
+            printf(" DRAG FROM OUTLET TO HUB ENTRY\n");
         else if (!gameIsBuildingUnlocked(&game, buildingTypes[selected]))
-            printf(" LOCKED - COMPLETE HUB ORDERS\\n");
+            printf(" LOCKED - COMPLETE HUB ORDERS\n");
         else
-            printf(" HOLD PREVIEW / RELEASE TO PLACE\\n");
+            printf(" HOLD PREVIEW / RELEASE TO PLACE\n");
 
         if (selected < 8 && selected != 1)
         {
             static const char *facing[4] = { "UP", "RIGHT", "DOWN", "LEFT" };
-            printf(" OUTLET: %s\\n", facing[game.build.rotation & 3]);
+            printf(" OUTLET: %s\n", facing[game.build.rotation & 3]);
         }
 
-        printf("--------------------------------\\n");
-        printf(" 2x DOWN: MAP   2x UP: TOOLS\\n");
+        printf("--------------------------------\n");
+        printf(" 2x DOWN: MAP   2x UP: TOOLS\n");
         if (controlScreen == 0)
-            printf(" LEFT/RIGHT: SELECT TOOL\\n");
+            printf(" LEFT/RIGHT: SELECT TOOL\n");
         else
-            printf(" D-PAD: MOVE CAMERA\\n");
-        printf(" A: ROTATE B: CANCEL START: SAVE\\n");
-        printf(" SELECT: PAUSE  SAVE: %s\\n",
+            printf(" D-PAD: MOVE CAMERA\n");
+        printf(" A: ROTATE B: CANCEL START: SAVE\n");
+        printf(" SELECT: PAUSE  SAVE: %s\n",
             game.storage_ready ? "ON" : "OFF");
 
         renderFactory(&game);
