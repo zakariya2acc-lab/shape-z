@@ -170,6 +170,16 @@ void gameResume(GameState *game)
     game->paused = 0;
 }
 
+unsigned int gameGetHubLevel(const GameState *game)
+{
+    if (game == 0) return 0;
+    if (game->hub.shapes_delivered >= 100) return 4;
+    if (game->hub.shapes_delivered >= 50) return 3;
+    if (game->hub.shapes_delivered >= 25) return 2;
+    if (game->hub.shapes_delivered >= 10) return 1;
+    return 0;
+}
+
 /* Production milestones count successful extractor output only. */
 unsigned int gameGetProductionLevel(const GameState *game)
 {
