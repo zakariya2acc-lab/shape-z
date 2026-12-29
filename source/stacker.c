@@ -74,12 +74,16 @@ static int takeShape(
 
         Item *item = itemPoolGet(items, segment->item_id);
 
-        if (item == 0 || item->type != ITEM_SHAPE)
+        if (item == 0 ||
+            item->type != ITEM_SHAPE ||
+            !shapeIsValid(&item->data.shape))
             continue;
 
         *result = item->data.shape;
 
-        itemPoolRemove(items, segment->item_id);
+        if (!itemPoolRemove(items, segment->item_id))
+            return 0;
+
         segment->item_id = 0;
         segment->progress = 0;
 
