@@ -1,5 +1,6 @@
 #include "move.h"
 #include "hub.h"
+#include "world.h"
 
 static int findBuildingById(
     const Factory *factory,
@@ -83,11 +84,12 @@ int moveUpdate(
     MoveState *move,
     const Factory *factory,
     const BeltSystem *belts,
+    const WorldState *world,
     int worldX,
     int worldY
 )
 {
-    if (move == 0 || factory == 0 || belts == 0 || !move->active)
+    if (move == 0 || factory == 0 || belts == 0 || world == 0 || !move->active)
         return 0;
 
     int index = findBuildingById(
@@ -138,6 +140,14 @@ int moveUpdate(
     }
 
     move->preview_valid = 1;
+
+    /* Extractors must remain anchored on a valid shape/color deposit. */
+    if (building->type == BUILDING_EXTRACTOR &&
+        worldGetResourceAt(world, targetX, targetY, 0) == WORLD_RESOURCE_NONE)
+    {
+        move->preview_valid = 0;
+        return 0;
+    }
 
     /* The fixed Hub footprint is never a valid machine destination. */
     if (targetX < HUB_WORLD_X + HUB_WORLD_WIDTH &&
