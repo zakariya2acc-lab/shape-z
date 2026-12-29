@@ -8,6 +8,7 @@
 #include "belt_path_build.h"
 #include "belt_simulation.h"
 #include "trash.h"
+#include "tunnel.h"
 
 static PrintConsole topConsole;
 
@@ -22,6 +23,7 @@ static const BuildingType buildingTypes[] =
     BUILDING_STACKER,
     BUILDING_BALANCER,
     BUILDING_TRASH,
+    BUILDING_TUNNEL,
     BUILDING_DELETE,
     BUILDING_NONE
 };
@@ -37,13 +39,14 @@ static const char *buildingNames[] =
     "STACKER",
     "BALANCER",
     "TRASH",
+    "TUNNEL",
     "DELETE",
     "MOVE"
 };
 
-#define BUILDING_TYPE_COUNT 11
-#define TOOL_DELETE_INDEX 9
-#define TOOL_MOVE_INDEX 10
+#define BUILDING_TYPE_COUNT 12
+#define TOOL_DELETE_INDEX 10
+#define TOOL_MOVE_INDEX 11
 #define FRAME_DELTA_TIME 16
 
 static void addBeltPathPoint(
@@ -251,6 +254,12 @@ int main(void)
             );
 
             trashUpdate(
+                &game.factory,
+                &game.belts,
+                &game.items
+            );
+
+            tunnelUpdate(
                 &game.factory,
                 &game.belts,
                 &game.items
@@ -541,6 +550,8 @@ int main(void)
             printf(" DRAG ON MAP TO DRAW BELTS\\n");
         else if (selected == 8)
             printf(" FEED ITEMS HERE TO DISCARD\\n");
+        else if (selected == 9)
+            printf(" PAIR TWO TUNNELS TO LINK BELTS\\n");
         else if (!gameIsBuildingUnlocked(&game, buildingTypes[selected]))
             printf(" MACHINE LOCKED - SEE REQUIREMENT\\n");
         else
