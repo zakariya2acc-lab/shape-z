@@ -100,7 +100,6 @@ int main(void)
     InputState input = {0};
 
     gameInit(&game);
-    gameStart(&game, 0);
 
     inputInit();
     renderInit();
@@ -113,7 +112,50 @@ int main(void)
         31, 0, true, true
     );
 
+    /* Three-slot save menu. X clears the selected slot; A starts it. */
+    int selectedSlot = 0;
+    int menuActive = 1;
+    while (menuActive)
+    {
+        swiWaitForVBlank();
+        inputUpdate(&input);
+
+        if (input.pressed & KEY_UP)
+            selectedSlot = (selectedSlot + SAVE_SLOT_COUNT - 1) % SAVE_SLOT_COUNT;
+        if (input.pressed & KEY_DOWN)
+            selectedSlot = (selectedSlot + 1) % SAVE_SLOT_COUNT;
+        if (input.pressed & KEY_X)
+            gameDeleteSaveSlot(&game, selectedSlot);
+        if (input.pressed & KEY_A)
+        {
+            gameStart(&game, selectedSlot);
+            menuActive = 0;
+        }
+
+        consoleSelect(&topConsole);
+        consoleClear();
+        printf("\n\n       SHAPEZ DSi");
+        printf("\n\n    SELECT SAVE SLOT");
+        for (int slot = 0; slot < SAVE_SLOT_COUNT; slot++)
+        {
+            printf("\n\n    %c SLOT %d: %s",
+                slot == selectedSlot ? '>' : ' ',
+                slot + 1,
+                game.saves.slots[slot].occupied ? "SAVED" : "EMPTY");
+        }
+        printf("\n\n    UP / DOWN: SELECT");
+        printf("\n    A: START / CONTINUE");
+        printf("\n    X: DELETE SLOT");
+        printf("\n\n    SAVE DEVICE: %s",
+            game.storage_ready ? "READY" : "NOT FOUND");
+        if (!game.storage_ready)
+            printf("\n    SAVING IS DISABLED");
+        renderUpdate();
+    }
+
     int selected = 0;
+    unsigned int autosaveTimer = 0;
+    unsigned int playtimeTimer = 0;
 
     buildSelect(
         &game.build,
@@ -188,6 +230,26 @@ int main(void)
                 &game.belts,
                 &game.items
             );
+
+            playtimeTimer += FRAME_DELTA_TIME;
+            if (playtimeTimer >= 1000)
+            {
+                game.total_playtime++;
+                playtimeTimer -= 1000;
+            }
+
+            autosaveTimer += FRAME_DELTA_TIME;
+            if (autosaveTimer >= 10000)
+            {
+                gameSaveSlot(&game, game.current_slot);
+                autosaveTimer = 0;
+            }
+        }
+
+        if (input.pressed & KEY_START)
+        {
+            gameSaveSlot(&game, game.current_slot);
+            autosaveTimer = 0;
         }
 
         if (input.pressed & KEY_RIGHT)
@@ -361,6 +423,8 @@ int main(void)
         printf("\n\n    LEFT / RIGHT: SELECT");
         printf("\n    A: ROTATE");
         printf("\n    B: CANCEL");
+        printf("\n    START: SAVE GAME");
+        printf("\n    SAVE: %s", game.storage_ready ? "ON" : "OFF");
 
         if (selected == 8)
         {
