@@ -183,6 +183,10 @@ int main(void)
     int upTapWindow = 0;
     int downTapWindow = 0;
     int pendingMapUp = 0;
+    int upgradeMenu = 0;
+    int selectedUpgrade = 0;
+    unsigned int processorTimer = 0;
+    unsigned int colorProcessorTimer = 0;
 
     buildSelect(
         &game.build,
@@ -228,13 +232,26 @@ int main(void)
 
         if (game.running && !game.paused)
         {
-            beltUpdate(
-                &game.belts,
-                &game.items,
-                FRAME_DELTA_TIME
-            );
+            unsigned int beltDelta =
+                FRAME_DELTA_TIME *
+                (100 + game.upgrade_levels[GAME_UPGRADE_BELTS] * 25) / 100;
+            unsigned int extractorDelta =
+                FRAME_DELTA_TIME *
+                (100 + game.upgrade_levels[GAME_UPGRADE_EXTRACTORS] * 25) / 100;
 
+            beltUpdate(&game.belts, &game.items, beltDelta);
+
+            unsigned int levelBeforeHub = gameGetHubLevel(&game);
             hubUpdate(&game.hub, &game.belts, &game.items);
+            unsigned int levelAfterHub = gameGetHubLevel(&game);
+
+            if (levelAfterHub > game.upgrade_claimed_level)
+            {
+                game.upgrade_tokens +=
+                    levelAfterHub - game.upgrade_claimed_level;
+                game.upgrade_claimed_level = levelAfterHub;
+            }
+            (void)levelBeforeHub;
 
             extractorUpdate(
                 &game.extractors,
@@ -244,50 +261,61 @@ int main(void)
                 &game.items,
                 &game.shapes_extracted,
                 &game.colors_extracted,
-                FRAME_DELTA_TIME
+                extractorDelta
             );
 
-            cutterUpdate(
-                &game.cutters,
-                &game.factory,
-                &game.belts,
-                &game.items
-            );
+            unsigned int processorInterval =
+                32 - game.upgrade_levels[GAME_UPGRADE_PROCESSORS] * 4;
+            processorTimer += FRAME_DELTA_TIME;
+            if (processorTimer >= processorInterval)
+            {
+                processorTimer -= processorInterval;
 
-            rotaterUpdate(
-                &game.rotaters,
-                &game.factory,
-                &game.belts,
-                &game.items
-            );
+                cutterUpdate(
+                    &game.cutters,
+                    &game.factory,
+                    &game.belts,
+                    &game.items
+                );
+                rotaterUpdate(
+                    &game.rotaters,
+                    &game.factory,
+                    &game.belts,
+                    &game.items
+                );
+                stackerUpdate(
+                    &game.stackers,
+                    &game.factory,
+                    &game.belts,
+                    &game.items
+                );
+                balancerUpdate(
+                    &game.balancers,
+                    &game.factory,
+                    &game.belts,
+                    &game.items
+                );
+            }
 
-            mixerUpdate(
-                &game.mixers,
-                &game.factory,
-                &game.belts,
-                &game.items
-            );
-
-            painterUpdate(
-                &game.painters,
-                &game.factory,
-                &game.belts,
-                &game.items
-            );
-
-            stackerUpdate(
-                &game.stackers,
-                &game.factory,
-                &game.belts,
-                &game.items
-            );
-
-            balancerUpdate(
-                &game.balancers,
-                &game.factory,
-                &game.belts,
-                &game.items
-            );
+            unsigned int colorInterval =
+                48 - game.upgrade_levels[GAME_UPGRADE_COLOR_PROCESSING] * 8;
+            colorProcessorTimer += FRAME_DELTA_TIME;
+            if (colorProcessorTimer >= colorInterval)
+            {
+                colorProcessorTimer -= colorInterval;
+                painterUpdate(
+                    &game.painters,
+                    &game.factory,
+                    &game.belts,
+                    &game.items
+                );
+                mixerUpdate(
+                    &game.mixers,
+                    &game.factory,
+                    &game.belts,
+                    &game.items
+                );
+            }
 
             trashUpdate(
                 &game.factory,
@@ -329,6 +357,9 @@ int main(void)
          * the camera when no second tap arrives.
          */
         int controlChanged = 0;
+        if ((input.pressed & KEY_Y) && controlScreen == 0)
+            upgradeMenu = !upgradeMenu;
+
         if (upTapWindow > 0) upTapWindow--;
         if (downTapWindow > 0) downTapWindow--;
 
@@ -358,6 +389,7 @@ int main(void)
                 if (downTapWindow > 0)
                 {
                     controlScreen = 1;
+                    upgradeMenu = 0;
                     controlChanged = 1;
                     downTapWindow = 0;
                     upTapWindow = 0;
@@ -399,34 +431,59 @@ int main(void)
 
         if (controlScreen == 0 && !controlChanged)
         {
-            if (input.pressed & KEY_RIGHT)
+            if (upgradeMenu)
             {
-                selected++;
-                if (selected >= BUILDING_TYPE_COUNT) selected = 0;
-                moveCancel(&game.move);
-                if (selected != TOOL_DELETE_INDEX && selected != TOOL_MOVE_INDEX)
-                    buildSelect(&game.build, buildingTypes[selected]);
-                else
-                    buildCancel(&game.build);
-                beltPathClear(&game.belt_path);
+                if (input.pressed & KEY_RIGHT)
+                    selectedUpgrade =
+                        (selectedUpgrade + 1) % GAME_UPGRADE_COUNT;
+                if (input.pressed & KEY_LEFT)
+                    selectedUpgrade =
+                        (selectedUpgrade + GAME_UPGRADE_COUNT - 1) %
+                        GAME_UPGRADE_COUNT;
             }
-            if (input.pressed & KEY_LEFT)
+            else
             {
-                selected--;
-                if (selected < 0) selected = BUILDING_TYPE_COUNT - 1;
-                moveCancel(&game.move);
-                if (selected != TOOL_DELETE_INDEX && selected != TOOL_MOVE_INDEX)
-                    buildSelect(&game.build, buildingTypes[selected]);
-                else
-                    buildCancel(&game.build);
-                beltPathClear(&game.belt_path);
+                if (input.pressed & KEY_RIGHT)
+                {
+                    selected++;
+                    if (selected >= BUILDING_TYPE_COUNT) selected = 0;
+                    moveCancel(&game.move);
+                    if (selected != TOOL_DELETE_INDEX && selected != TOOL_MOVE_INDEX)
+                        buildSelect(&game.build, buildingTypes[selected]);
+                    else
+                        buildCancel(&game.build);
+                    beltPathClear(&game.belt_path);
+                }
+                if (input.pressed & KEY_LEFT)
+                {
+                    selected--;
+                    if (selected < 0) selected = BUILDING_TYPE_COUNT - 1;
+                    moveCancel(&game.move);
+                    if (selected != TOOL_DELETE_INDEX && selected != TOOL_MOVE_INDEX)
+                        buildSelect(&game.build, buildingTypes[selected]);
+                    else
+                        buildCancel(&game.build);
+                    beltPathClear(&game.belt_path);
+                }
             }
         }
 
-        if ((input.pressed & KEY_A) && selected != TOOL_DELETE_INDEX && selected != TOOL_MOVE_INDEX)
+        if (input.pressed & KEY_A)
         {
-            buildRotate(&game.build);
+            if (upgradeMenu && controlScreen == 0)
+            {
+                if (gamePurchaseUpgrade(&game, (GameUpgradeType)selectedUpgrade))
+                    gameSaveSlot(&game, game.current_slot);
+            }
+            else if (selected != TOOL_DELETE_INDEX &&
+                     selected != TOOL_MOVE_INDEX)
+            {
+                buildRotate(&game.build);
+            }
         }
+
+        if ((input.pressed & KEY_B) && upgradeMenu)
+            upgradeMenu = 0;
 
         if (input.pressed & KEY_B)
         {
@@ -558,6 +615,42 @@ int main(void)
         consoleSelect(&topConsole);
         consoleClear();
 
+        if (upgradeMenu)
+        {
+            static const char *upgradeNames[GAME_UPGRADE_COUNT] = {
+                "BELT SPEED",
+                "EXTRACTOR SPEED",
+                "PROCESSOR SPEED",
+                "PAINT / MIX SPEED"
+            };
+            static const char *upgradeDetails[GAME_UPGRADE_COUNT] = {
+                "+25% conveyor speed per level",
+                "+25% extractor speed per level",
+                "Machines process more often",
+                "Painters and mixers run faster"
+            };
+
+            printf(" SHAPEZ DSi / UPGRADES\\n");
+            printf(" TOKENS AVAILABLE: %u\\n", game.upgrade_tokens);
+            printf("------------------------\\n");
+            for (int i = 0; i < GAME_UPGRADE_COUNT; i++)
+            {
+                printf("%c %-18s LV %u / 4\\n",
+                    i == selectedUpgrade ? '>' : ' ',
+                    upgradeNames[i],
+                    game.upgrade_levels[i]);
+                if (i == selectedUpgrade)
+                    printf("  %s\\n", upgradeDetails[i]);
+            }
+            printf("------------------------\\n");
+            printf(" A: BUY 1 LEVEL (1 TOKEN)\\n");
+            printf(" LEFT / RIGHT: SELECT UPGRADE\\n");
+            printf(" Y / B: RETURN TO TOOLS\\n");
+            printf(" 2x DOWN: MAP CONTROL\\n");
+            printf(" SELECT: PAUSE\\n");
+        }
+        else
+        {
         printf(" SHAPEZ DSi / FACTORY\n");
         printf(" TOOL: %-18s\n", buildingNames[selected]);
         printf("------------------------\n");
@@ -646,6 +739,7 @@ int main(void)
         printf(" A: ROTATE B: CANCEL START: SAVE\n");
         printf(" SELECT: PAUSE  SAVE: %s\n",
             game.storage_ready ? "ON" : "OFF");
+        }
 
         renderFactory(&game);
         renderControls(&game);

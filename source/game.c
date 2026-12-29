@@ -8,7 +8,8 @@
 
 
 #define GAME_SAVE_MAGIC 0x5A485044u
-#define GAME_SAVE_VERSION 3u
+#define GAME_SAVE_VERSION 4u
+#define GAME_SAVE_LEGACY_VERSION 3u
 
 typedef struct
 {
@@ -42,6 +43,26 @@ static const unsigned char *gameSavePayloadConst(const GameState *game)
 static unsigned int gameSavePayloadSize(void)
 {
     return (unsigned int)(sizeof(GameState) - offsetof(GameState, world));
+}
+
+static unsigned int gameSaveLegacyPayloadSize(void)
+{
+    return (unsigned int)(offsetof(GameState, upgrade_tokens) -
+                          offsetof(GameState, world));
+}
+
+static int gameSaveHeaderPayloadIsValid(const GameSaveHeader *header)
+{
+    if (header == 0)
+        return 0;
+
+    if (header->version == GAME_SAVE_VERSION)
+        return header->payload_size == gameSavePayloadSize();
+
+    if (header->version == GAME_SAVE_LEGACY_VERSION)
+        return header->payload_size == gameSaveLegacyPayloadSize();
+
+    return 0;
 }
 
 static unsigned int gameSaveChecksum(const unsigned char *data, unsigned int size)
@@ -118,8 +139,7 @@ static void gameScanSaveSlots(GameState *game)
 
         int valid = fread(&header, sizeof(header), 1, file) == 1 &&
                     header.magic == GAME_SAVE_MAGIC &&
-                    header.version == GAME_SAVE_VERSION &&
-                    header.payload_size == gameSavePayloadSize();
+                    gameSaveHeaderPayloadIsValid(&header);
 
         if (valid)
             valid = gameReadAndValidatePayload(file, &header);
@@ -166,6 +186,10 @@ void gameInit(GameState *game)
     game->total_playtime = 0;
     game->shapes_extracted = 0;
     game->colors_extracted = 0;
+    game->upgrade_tokens = 0;
+    game->upgrade_claimed_level = 1;
+    for (int i = 0; i < GAME_UPGRADE_COUNT; i++)
+        game->upgrade_levels[i] = 0;
 }
 
 
@@ -185,15 +209,14 @@ int gameLoadSlot(GameState *game, int slot)
 
     if (fread(&header, sizeof(header), 1, file) != 1 ||
         header.magic != GAME_SAVE_MAGIC ||
-        header.version != GAME_SAVE_VERSION ||
-        header.payload_size != gameSavePayloadSize())
+        !gameSaveHeaderPayloadIsValid(&header))
     {
         fclose(file);
         return 0;
     }
 
     unsigned char *payload = gameSavePayload(game);
-    unsigned int size = gameSavePayloadSize();
+    unsigned int size = header.payload_size;
 
     if (fread(payload, 1, size, file) != size)
     {
@@ -206,12 +229,27 @@ int gameLoadSlot(GameState *game, int slot)
     if (gameSaveChecksum(payload, size) != header.checksum)
         return 0;
 
+    int migratedLegacy = header.version == GAME_SAVE_LEGACY_VERSION;
+    if (migratedLegacy)
+    {
+        game->upgrade_tokens = gameGetHubLevel(game) > 0
+            ? gameGetHubLevel(game) - 1 : 0;
+        game->upgrade_claimed_level = gameGetHubLevel(game);
+        for (int i = 0; i < GAME_UPGRADE_COUNT; i++)
+            game->upgrade_levels[i] = 0;
+    }
+
     game->running = 1;
     game->paused = 0;
     game->current_slot = (unsigned char)slot;
     game->saves.slots[slot].occupied = 1;
     game->saves.slots[slot].seed = header.seed;
     game->saves.slots[slot].playtime = header.playtime;
+
+    /* Rewrite older saves in version 4 format without losing the factory. */
+    if (migratedLegacy)
+        gameSaveSlot(game, slot);
+
     return 1;
 }
 
@@ -317,6 +355,10 @@ void gameStart(GameState *game, int slot)
     game->total_playtime = save->playtime;
     game->shapes_extracted = 0;
     game->colors_extracted = 0;
+    game->upgrade_tokens = 0;
+    game->upgrade_claimed_level = gameGetHubLevel(game);
+    for (int i = 0; i < GAME_UPGRADE_COUNT; i++)
+        game->upgrade_levels[i] = 0;
     gameSaveSlot(game, slot);
 }
 
@@ -467,6 +509,21 @@ int gameIsBuildingUnlocked(const GameState *game, BuildingType type)
         default:
             return 0;
     }
+}
+
+int gamePurchaseUpgrade(GameState *game, GameUpgradeType upgrade)
+{
+    if (game == 0 || upgrade < GAME_UPGRADE_BELTS ||
+        upgrade > GAME_UPGRADE_COLOR_PROCESSING)
+        return 0;
+
+    unsigned int level = game->upgrade_levels[upgrade];
+    if (level >= GAME_MAX_UPGRADE_LEVEL || game->upgrade_tokens == 0)
+        return 0;
+
+    game->upgrade_levels[upgrade]++;
+    game->upgrade_tokens--;
+    return 1;
 }
 
 /* Production milestones count successful extractor output only. */
