@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "render.h"
+#include "hub_sprite.h"
 
 #define TILE_BYTES 64
 #define MAP_WIDTH 32
@@ -14,6 +15,7 @@
 #define TILE_PLAIN 4
 
 static int factoryBg;
+static u16 *hubGfx;
 
 static void createTile(
     u8 *tiles,
@@ -47,6 +49,7 @@ void renderInit(void)
     videoSetModeSub(MODE_0_2D);
 
     vramSetBankC(VRAM_C_SUB_BG);
+    vramSetBankD(VRAM_D_SUB_SPRITE);
 
     factoryBg = bgInitSub(
         2,
@@ -93,6 +96,37 @@ void renderInit(void)
         }
     }
 
+    oamInit(&oamSub, SpriteMapping_Bmp_1D_128, false);
+
+    hubGfx = oamAllocateGfx(
+        &oamSub,
+        SpriteSize_64x64,
+        SpriteColorFormat_Bmp
+    );
+
+    if (hubGfx != NULL)
+    {
+        memcpy(hubGfx, hubPixels, sizeof(hubPixels));
+
+        oamSet(
+            &oamSub,
+            0,
+            96,
+            64,
+            0,
+            15,
+            SpriteSize_64x64,
+            SpriteColorFormat_Bmp,
+            hubGfx,
+            -1,
+            false,
+            false,
+            false,
+            false,
+            false
+        );
+    }
+
     bgShow(factoryBg);
 }
 
@@ -109,4 +143,5 @@ void renderControls(const GameState *game)
 void renderUpdate(void)
 {
     bgUpdate();
+    oamUpdate(&oamSub);
 }
