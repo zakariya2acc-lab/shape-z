@@ -14,6 +14,7 @@ void gameInit(GameState *game)
     beltInit(&game->belts);
     beltPathInit(&game->belt_path);
     itemPoolInit(&game->items);
+    extractorInit(&game->extractors);
 
     game->running = 0;
     game->paused = 0;
@@ -42,6 +43,7 @@ void gameStart(GameState *game, int slot)
     beltInit(&game->belts);
     beltPathInit(&game->belt_path);
     itemPoolInit(&game->items);
+    extractorInit(&game->extractors);
 
     game->running = 1;
     game->paused = 0;
