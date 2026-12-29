@@ -163,6 +163,12 @@ int main(void)
                 &game.belts,
                 &game.items
             );
+
+            balancerUpdate(
+                &game.balancers,
+                &game.factory,
+                &game.belts
+            );
         }
 
         if (input.pressed & KEY_RIGHT)
