@@ -1,5 +1,6 @@
 
 #include "belt_path.h"
+#include "hub.h"
 
 void beltPathInit(BeltPath *path)
 {
@@ -76,6 +77,10 @@ int beltPathValidate(
         int y = path->cells[i].y;
 
         if (!worldIsInside(x, y))
+            return 0;
+
+        if (x >= HUB_WORLD_X && x < HUB_WORLD_X + HUB_WORLD_WIDTH &&
+            y >= HUB_WORLD_Y && y < HUB_WORLD_Y + HUB_WORLD_HEIGHT)
             return 0;
 
         if (!beltCanPlace(belt, x, y))
