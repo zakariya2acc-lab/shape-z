@@ -666,6 +666,7 @@ int main(void)
             game.hub.shapes_delivered, game.hub.items_rejected);
         printf(" OUTPUT: %uS %uC\n",
             game.shapes_extracted, game.colors_extracted);
+        printf(" UPGRADE TOKENS: %u (Y)\n", game.upgrade_tokens);
         printf(" MACHINES %u  BELTS %u\n",
             game.factory.building_count, game.belts.segment_count);
         printf(" MAP %03d,%03d Z%u\n",
