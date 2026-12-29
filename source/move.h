@@ -35,6 +35,7 @@ int moveUpdate(
     MoveState *move,
     const Factory *factory,
     const BeltSystem *belts,
+    const WorldState *world,
     int worldX,
     int worldY
 );
