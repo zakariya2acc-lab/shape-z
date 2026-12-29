@@ -630,24 +630,24 @@ int main(void)
                 "Painters and mixers run faster"
             };
 
-            printf(" SHAPEZ DSi / UPGRADES\\n");
-            printf(" TOKENS AVAILABLE: %u\\n", game.upgrade_tokens);
-            printf("------------------------\\n");
+            printf(" SHAPEZ DSi / UPGRADES\n");
+            printf(" TOKENS AVAILABLE: %u\n", game.upgrade_tokens);
+            printf("------------------------\n");
             for (int i = 0; i < GAME_UPGRADE_COUNT; i++)
             {
-                printf("%c %-18s LV %u / 4\\n",
+                printf("%c %-18s LV %u / 4\n",
                     i == selectedUpgrade ? '>' : ' ',
                     upgradeNames[i],
                     game.upgrade_levels[i]);
                 if (i == selectedUpgrade)
-                    printf("  %s\\n", upgradeDetails[i]);
+                    printf("  %s\n", upgradeDetails[i]);
             }
-            printf("------------------------\\n");
-            printf(" A: BUY 1 LEVEL (1 TOKEN)\\n");
-            printf(" LEFT / RIGHT: SELECT UPGRADE\\n");
-            printf(" Y / B: RETURN TO TOOLS\\n");
-            printf(" 2x DOWN: MAP CONTROL\\n");
-            printf(" SELECT: PAUSE\\n");
+            printf("------------------------\n");
+            printf(" A: BUY 1 LEVEL (1 TOKEN)\n");
+            printf(" LEFT / RIGHT: SELECT UPGRADE\n");
+            printf(" Y / B: RETURN TO TOOLS\n");
+            printf(" 2x DOWN: MAP CONTROL\n");
+            printf(" SELECT: PAUSE\n");
         }
         else
         {
