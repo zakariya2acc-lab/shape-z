@@ -5,6 +5,7 @@
 #include "render.h"
 #include "hub_sprite.h"
 #include "machine_sprites.h"
+#include "belt_simulation.h"
 
 #define TILE_BYTES 64
 #define MAP_WIDTH 32
@@ -18,6 +19,7 @@
 #define MACHINE_COUNT 8
 #define FIRST_MACHINE_SPRITE 1
 #define PREVIEW_SPRITE (SPRITE_COUNT - 1)
+#define ITEM_COLOR_COUNT 9
 
 static int factoryBg;
 static u16 *hubGfx;
@@ -25,6 +27,7 @@ static u16 *factoryMap;
 
 static u16 *machineGfx[MACHINE_COUNT][4];
 static u16 *previewGfx[MACHINE_COUNT][4];
+static u16 *itemGfx[ITEM_COLOR_COUNT];
 
 typedef struct
 {
@@ -43,6 +46,19 @@ static const MachineImage machineImages[MACHINE_COUNT] =
     { mixerPixels, MIXER_WIDTH, MIXER_HEIGHT },
     { stackerPixels, STACKER_WIDTH, STACKER_HEIGHT },
     { balancerPixels, BALANCER_WIDTH, BALANCER_HEIGHT }
+};
+
+static const u16 itemColors[ITEM_COLOR_COUNT] =
+{
+    RGB15(20, 20, 20),
+    RGB15(31, 3, 3),
+    RGB15(3, 31, 3),
+    RGB15(3, 3, 31),
+    RGB15(31, 27, 2),
+    RGB15(25, 3, 31),
+    RGB15(2, 27, 31),
+    RGB15(31, 31, 31),
+    RGB15(22, 22, 22)
 };
 
 static void createTile(
@@ -134,9 +150,9 @@ static void darkenPreview(
         int green = (pixel >> 5) & 31;
         int blue = (pixel >> 10) & 31;
 
-        red = red / 2;
-        green = green / 2;
-        blue = blue / 2;
+        red /= 2;
+        green /= 2;
+        blue /= 2;
 
         pixels[i] =
             0x8000 |
@@ -211,6 +227,87 @@ static void prepareMachineSprites(void)
     }
 }
 
+static void prepareItemSprites(void)
+{
+    for (int color = 0; color < ITEM_COLOR_COUNT; color++)
+    {
+        itemGfx[color] = oamAllocateGfx(
+            &oamSub,
+            SpriteSize_16x16,
+            SpriteColorFormat_Bmp
+        );
+
+        if (itemGfx[color] == NULL)
+            continue;
+
+        u16 *pixels = itemGfx[color];
+
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                int dx = x - 7;
+                int dy = y - 7;
+
+                int distance = dx * dx + dy * dy;
+
+                if (distance <= 25)
+                    pixels[y * 16 + x] =
+                        0x8000 | itemColors[color];
+                else
+                    pixels[y * 16 + x] = 0;
+            }
+        }
+    }
+}
+
+static const Item *findRenderItem(
+    const ItemPool *pool,
+    unsigned int id
+)
+{
+    if (pool == NULL || id == 0)
+        return NULL;
+
+    for (int i = 0; i < MAX_ITEMS; i++)
+    {
+        if (pool->active[i] &&
+            pool->items[i].id == id)
+        {
+            return &pool->items[i];
+        }
+    }
+
+    return NULL;
+}
+
+static int getItemColor(const Item *item)
+{
+    if (item == NULL || item->type != ITEM_SHAPE)
+        return COLOR_WHITE;
+
+    for (int layer = 0;
+         layer < item->data.shape.layer_count;
+         layer++)
+    {
+        for (int part = 0; part < SHAPE_QUADRANTS; part++)
+        {
+            const ShapePart *shapePart =
+                &item->data.shape.layer[layer].part[part];
+
+            if (shapePart->shape != SHAPE_NONE)
+            {
+                int color = shapePart->color;
+
+                if (color >= 0 && color < ITEM_COLOR_COUNT)
+                    return color;
+            }
+        }
+    }
+
+    return COLOR_WHITE;
+}
+
 void renderInit(void)
 {
     videoSetMode(MODE_0_2D);
@@ -226,6 +323,9 @@ void renderInit(void)
         0,
         1
     );
+
+    /* Keep the factory background behind all sprites. */
+    bgSetPriority(factoryBg, 3);
 
     u8 *tiles = (u8 *)BG_TILE_RAM_SUB(1);
     factoryMap = (u16 *)BG_MAP_RAM_SUB(0);
@@ -278,6 +378,7 @@ void renderInit(void)
     }
 
     prepareMachineSprites();
+    prepareItemSprites();
 
     bgShow(factoryBg);
 }
@@ -317,7 +418,7 @@ void renderFactory(const GameState *game)
 
     int spriteId = FIRST_MACHINE_SPRITE;
 
-    /* Draw conveyor belts behind machines. */
+    /* Draw conveyor belts. */
     for (int i = 0; i < MAX_BELT_SEGMENTS; i++)
     {
         const BeltSegment *belt =
@@ -327,7 +428,6 @@ void renderFactory(const GameState *game)
             continue;
 
         int rotation = belt->direction & 3;
-
         u16 *gfx = machineGfx[1][rotation];
 
         if (gfx == NULL)
@@ -426,6 +526,92 @@ void renderFactory(const GameState *game)
             1,
             15,
             size,
+            SpriteColorFormat_Bmp,
+            gfx,
+            -1,
+            false,
+            false,
+            false,
+            false,
+            false
+        );
+
+        spriteId++;
+    }
+
+    /* Draw moving items above belts and machines. */
+    for (int i = 0; i < MAX_BELT_SEGMENTS; i++)
+    {
+        const BeltSegment *belt =
+            &game->belts.segments[i];
+
+        if (!belt->active || belt->item_id == 0)
+            continue;
+
+        if (spriteId >= PREVIEW_SPRITE)
+            break;
+
+        const Item *item =
+            findRenderItem(&game->items, belt->item_id);
+
+        if (item == NULL)
+            continue;
+
+        int color = getItemColor(item);
+
+        if (color < 0 || color >= ITEM_COLOR_COUNT)
+            color = COLOR_WHITE;
+
+        u16 *gfx = itemGfx[color];
+
+        if (gfx == NULL)
+            continue;
+
+        int screenX =
+            128 + (belt->x - game->world.camera.x) * 16;
+
+        int screenY =
+            96 + (belt->y - game->world.camera.y) * 16;
+
+        int movement =
+            (belt->progress * 16) / BELT_PROGRESS_MAX;
+
+        switch (belt->direction)
+        {
+            case BELT_UP:
+                screenY -= movement;
+                break;
+
+            case BELT_RIGHT:
+                screenX += movement;
+                break;
+
+            case BELT_DOWN:
+                screenY += movement;
+                break;
+
+            case BELT_LEFT:
+                screenX -= movement;
+                break;
+        }
+
+        screenX += 3;
+        screenY += 3;
+
+        if (screenX >= SCREEN_WIDTH ||
+            screenY >= SCREEN_HEIGHT ||
+            screenX + 16 <= 0 ||
+            screenY + 16 <= 0)
+            continue;
+
+        oamSet(
+            &oamSub,
+            spriteId,
+            screenX,
+            screenY,
+            0,
+            15,
+            SpriteSize_16x16,
             SpriteColorFormat_Bmp,
             gfx,
             -1,
