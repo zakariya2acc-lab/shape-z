@@ -26,6 +26,8 @@ void gameInit(GameState *game)
     game->running = 0;
     game->paused = 0;
     game->total_playtime = 0;
+    game->shapes_extracted = 0;
+    game->colors_extracted = 0;
 }
 
 void gameStart(GameState *game, int slot)
@@ -62,6 +64,8 @@ void gameStart(GameState *game, int slot)
     game->running = 1;
     game->paused = 0;
     game->total_playtime = save->playtime;
+    game->shapes_extracted = 0;
+    game->colors_extracted = 0;
 }
 
 
@@ -163,4 +167,15 @@ void gameResume(GameState *game)
         return;
 
     game->paused = 0;
+}
+
+/* Production milestones count successful extractor output only. */
+unsigned int gameGetProductionLevel(const GameState *game)
+{
+    if (game == 0) return 0;
+    if (game->shapes_extracted >= 50 && game->colors_extracted >= 25) return 4;
+    if (game->shapes_extracted >= 25 && game->colors_extracted >= 10) return 3;
+    if (game->colors_extracted >= 10) return 2;
+    if (game->shapes_extracted >= 10) return 1;
+    return 0;
 }
