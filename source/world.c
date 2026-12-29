@@ -46,6 +46,18 @@ static int findResourcePatch(const WorldState *world, int x, int y,
         int centerX = 26 + column * 51 + (int)(jitter % 9) - 4;
         int centerY = 28 + row * 65 + (int)((jitter >> 8) % 9) - 4;
 
+        /* Place one shape patch and one color patch beside the starting Hub. */
+        if (i == 11)
+        {
+            centerX = 122 + (int)(jitter % 5) - 2;
+            centerY = 124 + (int)((jitter >> 8) % 5) - 2;
+        }
+        else if (i == 12)
+        {
+            centerX = 134 + (int)(jitter % 5) - 2;
+            centerY = 134 + (int)((jitter >> 8) % 5) - 2;
+        }
+
         if (x >= centerX - 2 && x <= centerX + 2 &&
             y >= centerY - 2 && y <= centerY + 2)
         {
