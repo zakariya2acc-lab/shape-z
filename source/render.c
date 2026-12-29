@@ -317,6 +317,59 @@ void renderFactory(const GameState *game)
 
     int spriteId = FIRST_MACHINE_SPRITE;
 
+    /* Draw conveyor belts behind machines. */
+    for (int i = 0; i < MAX_BELT_SEGMENTS; i++)
+    {
+        const BeltSegment *belt =
+            &game->belts.segments[i];
+
+        if (!belt->active)
+            continue;
+
+        int rotation = belt->direction & 3;
+
+        u16 *gfx = machineGfx[1][rotation];
+
+        if (gfx == NULL)
+            continue;
+
+        int screenX =
+            128 + (belt->x - game->world.camera.x) * 16;
+
+        int screenY =
+            96 + (belt->y - game->world.camera.y) * 16;
+
+        if (screenX >= SCREEN_WIDTH ||
+            screenY >= SCREEN_HEIGHT ||
+            screenX + 16 <= 0 ||
+            screenY + 16 <= 0)
+            continue;
+
+        if (spriteId >= PREVIEW_SPRITE)
+            break;
+
+        oamSet(
+            &oamSub,
+            spriteId,
+            screenX,
+            screenY,
+            2,
+            15,
+            SpriteSize_16x16,
+            SpriteColorFormat_Bmp,
+            gfx,
+            -1,
+            false,
+            false,
+            false,
+            false,
+            false
+        );
+
+        spriteId++;
+    }
+
+    /* Draw factory machines. */
     for (int i = 0; i < game->factory.building_count; i++)
     {
         const Building *building =
@@ -386,6 +439,7 @@ void renderFactory(const GameState *game)
         spriteId++;
     }
 
+    /* Draw selected machine preview. */
     if (game->build.active &&
         game->build.preview_valid &&
         game->build.selected_type >= BUILDING_EXTRACTOR &&
