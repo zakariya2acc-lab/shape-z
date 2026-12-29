@@ -492,20 +492,34 @@ int main(void)
                 if (gamePurchaseUpgrade(&game, (GameUpgradeType)selectedUpgrade))
                     gameSaveSlot(&game, game.current_slot);
             }
-            else if (selected != TOOL_DELETE_INDEX &&
+            else if (controlScreen == 0 && !helpMenu &&
+                     selected != TOOL_DELETE_INDEX &&
                      selected != TOOL_MOVE_INDEX)
             {
                 buildRotate(&game.build);
             }
         }
 
-        if ((input.pressed & KEY_B) && upgradeMenu)
-            upgradeMenu = 0;
-
         if (input.pressed & KEY_B)
         {
-            if (selected == 1)
+            if (controlScreen == 1)
+            {
+                /* Return to the Hub when exploring the large world. */
+                worldMoveCamera(
+                    &game.world,
+                    128 - game.world.camera.x,
+                    128 - game.world.camera.y
+                );
+            }
+            else if (upgradeMenu || helpMenu)
+            {
+                upgradeMenu = 0;
+                helpMenu = 0;
+            }
+            else if (selected == 1)
+            {
                 beltPathClear(&game.belt_path);
+            }
             else
             {
                 buildCancel(&game.build);
@@ -780,11 +794,17 @@ int main(void)
         printf("------------------------\n");
         printf(" 2x DOWN: MAP   2x UP: TOOLS\n");
         if (controlScreen == 0)
+        {
             printf(" LEFT/RIGHT: SELECT TOOL\n");
+            printf(" A: ROTATE  B: CANCEL\n");
+        }
         else
+        {
             printf(" D-PAD: MOVE CAMERA\n");
-        printf(" A: ROTATE B: CANCEL START: SAVE\n");
-        printf(" SELECT: PAUSE  SAVE: %s\n",
+            printf(" B: CENTER ON HUB\n");
+        }
+        printf(" SELECT: PAUSE  START: SAVE\n");
+        printf(" STORAGE: %s\n",
             game.storage_ready ? "ON" : "OFF");
         }
 
