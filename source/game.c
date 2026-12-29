@@ -21,6 +21,7 @@ void gameInit(GameState *game)
     painterInit(&game->painters);
     mixerInit(&game->mixers);
     stackerInit(&game->stackers);
+    balancerInit(&game->balancers);
 
     game->running = 0;
     game->paused = 0;
@@ -56,6 +57,7 @@ void gameStart(GameState *game, int slot)
     painterInit(&game->painters);
     mixerInit(&game->mixers);
     stackerInit(&game->stackers);
+    balancerInit(&game->balancers);
 
     game->running = 1;
     game->paused = 0;
