@@ -66,32 +66,6 @@ static const u16 itemColors[ITEM_COLOR_COUNT] =
     RGB15(22, 22, 22)
 };
 
-static void createTile(
-    u8 *tiles,
-    int tileNumber,
-    int verticalLine,
-    int horizontalLine
-)
-{
-    u8 *tile = tiles + tileNumber * TILE_BYTES;
-
-    for (int y = 0; y < 8; y++)
-    {
-        for (int x = 0; x < 8; x++)
-        {
-            int color = 1;
-
-            if (verticalLine && x == 7)
-                color = 2;
-
-            if (horizontalLine && y == 7)
-                color = 2;
-
-            tile[y * 8 + x] = color;
-        }
-    }
-}
-
 static void createTerrainTile(
     u8 *tiles,
     int tileNumber,
@@ -452,9 +426,6 @@ void renderInit(void)
 
     for (int quadrant = 0; quadrant < TILE_SUBTILE_COUNT; quadrant++)
     {
-        int rightEdge = quadrant & 1;
-        int bottomEdge = (quadrant >> 1) & 1;
-
         createTerrainTile(tiles, TILE_FLOOR + quadrant, quadrant, 0);
         createTerrainTile(tiles, TILE_GRID + quadrant, quadrant, 1);
         createTerrainTile(tiles, TILE_CORNER + quadrant, quadrant, 2);
