@@ -33,6 +33,8 @@ static int factoryBg;
 static u16 *hubGfx;
 static u16 *trashGfx;
 static u16 *trashPreviewGfx;
+static u16 *tunnelGfx[4];
+static u16 *tunnelPreviewGfx[4];
 static u16 *factoryMap;
 
 static u16 *machineGfx[MACHINE_COUNT][4];
@@ -385,6 +387,53 @@ static void renderItemPixels(const Item *item, u16 *pixels)
     }
 }
 
+static void prepareTunnelSprites(void)
+{
+    u16 base[16 * 16];
+
+    for (int y = 0; y < 16; y++)
+        for (int x = 0; x < 16; x++)
+        {
+            int dx = x - 7;
+            int dy = y - 7;
+            int distance = dx * dx + dy * dy;
+            u16 color = 0;
+
+            if (distance >= 20 && distance <= 48)
+                color = 0x8000 | RGB15(3, 25, 31);
+            else if (distance <= 12)
+                color = 0x8000 | RGB15(2, 5, 10);
+            else if (distance < 20)
+                color = 0x8000 | RGB15(9, 15, 20);
+
+            /* Small direction arrow, pointing out of the tunnel. */
+            if ((x == 7 && y >= 3 && y <= 7) ||
+                (y == 4 && x >= 5 && x <= 9) ||
+                (y == 5 && (x == 5 || x == 9)))
+                color = 0x8000 | RGB15(25, 29, 31);
+
+            base[y * 16 + x] = color;
+        }
+
+    for (int rotation = 0; rotation < 4; rotation++)
+    {
+        tunnelGfx[rotation] = oamAllocateGfx(
+            &oamSub, SpriteSize_16x16, SpriteColorFormat_Bmp);
+        tunnelPreviewGfx[rotation] = oamAllocateGfx(
+            &oamSub, SpriteSize_16x16, SpriteColorFormat_Bmp);
+
+        if (tunnelGfx[rotation] != NULL)
+            rotatePixels(base, 16, 16, rotation, tunnelGfx[rotation]);
+
+        if (tunnelPreviewGfx[rotation] != NULL)
+        {
+            rotatePixels(base, 16, 16, rotation,
+                         tunnelPreviewGfx[rotation]);
+            darkenPreview(tunnelPreviewGfx[rotation], 16 * 16);
+        }
+    }
+}
+
 static void prepareTrashSprite(void)
 {
     trashGfx = oamAllocateGfx(
@@ -568,6 +617,7 @@ void renderInit(void)
     prepareMachineSprites();
     prepareItemSprites();
     prepareTrashSprite();
+    prepareTunnelSprites();
 
     bgShow(factoryBg);
 }
@@ -685,6 +735,25 @@ void renderFactory(const GameState *game)
             128 + (building->x - game->world.camera.x) * 16;
         int screenY =
             96 + (building->y - game->world.camera.y) * 16;
+
+        if (building->type == BUILDING_TUNNEL)
+        {
+            int rotation = building->rotation & 3;
+            u16 *gfx = tunnelGfx[rotation];
+
+            if (gfx == NULL || screenX >= SCREEN_WIDTH ||
+                screenY >= SCREEN_HEIGHT || screenX + 16 <= 0 ||
+                screenY + 16 <= 0 || spriteId >= PREVIEW_SPRITE ||
+                machineSpriteCount >= MAX_RENDERED_MACHINES)
+                continue;
+
+            oamSet(&oamSub, spriteId, screenX, screenY, 1, 15,
+                SpriteSize_16x16, SpriteColorFormat_Bmp,
+                gfx, -1, false, false, false, false, false);
+            spriteId++;
+            machineSpriteCount++;
+            continue;
+        }
 
         if (building->type == BUILDING_TRASH)
         {
@@ -909,6 +978,27 @@ void renderFactory(const GameState *game)
                     false
                 );
             }
+        }
+    }
+
+    /* Underground tunnel placement preview. */
+    if (game->build.active && game->build.preview_valid &&
+        game->build.selected_type == BUILDING_TUNNEL)
+    {
+        int rotation = game->build.rotation & 3;
+        u16 *gfx = tunnelPreviewGfx[rotation];
+        int screenX = 128 +
+            (game->build.preview_position.x - game->world.camera.x) * 16;
+        int screenY = 96 +
+            (game->build.preview_position.y - game->world.camera.y) * 16;
+
+        if (gfx != NULL && screenX < SCREEN_WIDTH &&
+            screenY < SCREEN_HEIGHT && screenX + 16 > 0 &&
+            screenY + 16 > 0)
+        {
+            oamSet(&oamSub, PREVIEW_SPRITE, screenX, screenY, 0, 15,
+                SpriteSize_16x16, SpriteColorFormat_Bmp,
+                gfx, -1, false, false, false, false, false);
         }
     }
 
