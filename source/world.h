@@ -17,10 +17,16 @@
 #define MIN_ZOOM 1
 #define MAX_ZOOM 3
 
+#define WORLD_FLOOR_VARIANTS 4
+
 typedef struct {
     int x;
     int y;
 } WorldPosition;
+
+typedef enum {
+    WORLD_TILE_FLOOR = 0
+} WorldTileType;
 
 typedef struct {
     unsigned int seed;
@@ -28,13 +34,22 @@ typedef struct {
     unsigned char zoom;
 } WorldState;
 
-/* World boundaries and cell coordinates. */
 int worldIsInside(int x, int y);
 
-/* Initialize the world and camera. */
 void worldInit(WorldState *world, unsigned int seed);
 
-/* Convert screen coordinates to world cell coordinates. */
+WorldTileType worldGetTileType(
+    const WorldState *world,
+    int x,
+    int y
+);
+
+unsigned char worldGetTileVariant(
+    const WorldState *world,
+    int x,
+    int y
+);
+
 int worldScreenToCell(
     const WorldState *world,
     int screenX,
@@ -42,7 +57,6 @@ int worldScreenToCell(
     WorldPosition *position
 );
 
-/* Convert a world cell to its screen top-left position. */
 int worldCellToScreen(
     const WorldState *world,
     int cellX,
@@ -51,14 +65,12 @@ int worldCellToScreen(
     int *screenY
 );
 
-/* Move the camera while keeping it inside the world. */
 void worldMoveCamera(
     WorldState *world,
     int dx,
     int dy
 );
 
-/* Change camera zoom. */
 void worldSetZoom(
     WorldState *world,
     int zoom
