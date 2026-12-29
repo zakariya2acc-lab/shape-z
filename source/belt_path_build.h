@@ -1,12 +1,14 @@
+
 #ifndef BELT_PATH_BUILD_H
 #define BELT_PATH_BUILD_H
 
 #include "belt_path.h"
 
-/* Convert a validated path into actual belt segments. */
+/* Build a belt path without overlapping factory buildings. */
 int beltPathBuild(
     const BeltPath *path,
-    BeltSystem *belt
+    BeltSystem *belt,
+    const Factory *factory
 );
 
 #endif
