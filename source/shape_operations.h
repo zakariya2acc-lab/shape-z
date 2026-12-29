@@ -21,11 +21,16 @@ int shapeRotate180(
     ShapeData *output
 );
 
-/* Split a shape into right and left halves. */
+/*
+ * Split a shape along the axis selected by the cutter orientation.
+ * Even rotations split left/right; odd rotations split top/bottom.
+ * The first and second outputs follow the order of the two output ports.
+ */
 int shapeCut(
     const ShapeData *input,
-    ShapeData *right,
-    ShapeData *left
+    int cutter_rotation,
+    ShapeData *first,
+    ShapeData *second
 );
 
 #endif
