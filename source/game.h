@@ -12,6 +12,7 @@
 #include "item_pool.h"
 #include "extractor.h"
 #include "cutter.h"
+#include "rotater.h"
 
 typedef struct {
     WorldState world;
@@ -23,8 +24,10 @@ typedef struct {
     BeltSystem belts;
     BeltPath belt_path;
     ItemPool items;
+
     ExtractorSystem extractors;
     CutterSystem cutters;
+    RotaterSystem rotaters;
 
     unsigned char running;
     unsigned char paused;
