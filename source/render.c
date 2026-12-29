@@ -17,12 +17,14 @@
 
 #define MACHINE_COUNT 8
 #define FIRST_MACHINE_SPRITE 1
+#define PREVIEW_SPRITE (SPRITE_COUNT - 1)
 
 static int factoryBg;
 static u16 *hubGfx;
 static u16 *factoryMap;
 
 static u16 *machineGfx[MACHINE_COUNT][4];
+static u16 *previewGfx[MACHINE_COUNT][4];
 
 typedef struct
 {
@@ -116,6 +118,34 @@ static void rotatePixels(
     }
 }
 
+static void darkenPreview(
+    u16 *pixels,
+    int count
+)
+{
+    for (int i = 0; i < count; i++)
+    {
+        u16 pixel = pixels[i];
+
+        if (!(pixel & 0x8000))
+            continue;
+
+        int red = pixel & 31;
+        int green = (pixel >> 5) & 31;
+        int blue = (pixel >> 10) & 31;
+
+        red = red / 2;
+        green = green / 2;
+        blue = blue / 2;
+
+        pixels[i] =
+            0x8000 |
+            red |
+            (green << 5) |
+            (blue << 10);
+    }
+}
+
 static void prepareMachineSprites(void)
 {
     for (int machine = 0; machine < MACHINE_COUNT; machine++)
@@ -144,16 +174,39 @@ static void prepareMachineSprites(void)
                     SpriteColorFormat_Bmp
                 );
 
-            if (machineGfx[machine][rotation] == NULL)
-                continue;
+            previewGfx[machine][rotation] =
+                oamAllocateGfx(
+                    &oamSub,
+                    size,
+                    SpriteColorFormat_Bmp
+                );
 
-            rotatePixels(
-                machineImages[machine].pixels,
-                sourceWidth,
-                sourceHeight,
-                rotation,
-                machineGfx[machine][rotation]
-            );
+            if (machineGfx[machine][rotation] != NULL)
+            {
+                rotatePixels(
+                    machineImages[machine].pixels,
+                    sourceWidth,
+                    sourceHeight,
+                    rotation,
+                    machineGfx[machine][rotation]
+                );
+            }
+
+            if (previewGfx[machine][rotation] != NULL)
+            {
+                rotatePixels(
+                    machineImages[machine].pixels,
+                    sourceWidth,
+                    sourceHeight,
+                    rotation,
+                    previewGfx[machine][rotation]
+                );
+
+                darkenPreview(
+                    previewGfx[machine][rotation],
+                    width * height
+                );
+            }
         }
     }
 }
@@ -306,7 +359,7 @@ void renderFactory(const GameState *game)
             screenY + height <= 0)
             continue;
 
-        if (spriteId >= SPRITE_COUNT)
+        if (spriteId >= PREVIEW_SPRITE)
             break;
 
         SpriteSize size =
@@ -331,6 +384,70 @@ void renderFactory(const GameState *game)
         );
 
         spriteId++;
+    }
+
+    if (game->build.active &&
+        game->build.preview_valid &&
+        game->build.selected_type >= BUILDING_EXTRACTOR &&
+        game->build.selected_type <= BUILDING_BALANCER)
+    {
+        int machineIndex =
+            game->build.selected_type - BUILDING_EXTRACTOR;
+
+        int rotation = game->build.rotation & 3;
+
+        u16 *gfx =
+            previewGfx[machineIndex][rotation];
+
+        if (gfx != NULL)
+        {
+            int width =
+                (rotation & 1)
+                ? machineImages[machineIndex].height
+                : machineImages[machineIndex].width;
+
+            int height =
+                (rotation & 1)
+                ? machineImages[machineIndex].width
+                : machineImages[machineIndex].height;
+
+            int screenX =
+                128 +
+                (game->build.preview_position.x -
+                 game->world.camera.x) * 16;
+
+            int screenY =
+                96 +
+                (game->build.preview_position.y -
+                 game->world.camera.y) * 16;
+
+            if (screenX < SCREEN_WIDTH &&
+                screenY < SCREEN_HEIGHT &&
+                screenX + width > 0 &&
+                screenY + height > 0)
+            {
+                SpriteSize size =
+                    oamDimensionsToSize(width, height);
+
+                oamSet(
+                    &oamSub,
+                    PREVIEW_SPRITE,
+                    screenX,
+                    screenY,
+                    0,
+                    15,
+                    size,
+                    SpriteColorFormat_Bmp,
+                    gfx,
+                    -1,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false
+                );
+            }
+        }
     }
 }
 
