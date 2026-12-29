@@ -1,8 +1,10 @@
+
 #include <nds.h>
 #include <string.h>
 
 #include "render.h"
 #include "hub_sprite.h"
+#include "machine_sprites.h"
 
 #define TILE_BYTES 64
 #define MAP_WIDTH 32
@@ -13,9 +15,33 @@
 #define TILE_CORNER 3
 #define TILE_PLAIN 4
 
+#define MACHINE_COUNT 8
+#define FIRST_MACHINE_SPRITE 1
+
 static int factoryBg;
 static u16 *hubGfx;
 static u16 *factoryMap;
+
+static u16 *machineGfx[MACHINE_COUNT][4];
+
+typedef struct
+{
+    const u16 *pixels;
+    int width;
+    int height;
+} MachineImage;
+
+static const MachineImage machineImages[MACHINE_COUNT] =
+{
+    { extractorPixels, EXTRACTOR_WIDTH, EXTRACTOR_HEIGHT },
+    { beltPixels, BELT_WIDTH, BELT_HEIGHT },
+    { cutterPixels, CUTTER_WIDTH, CUTTER_HEIGHT },
+    { rotaterPixels, ROTATER_WIDTH, ROTATER_HEIGHT },
+    { painterPixels, PAINTER_WIDTH, PAINTER_HEIGHT },
+    { mixerPixels, MIXER_WIDTH, MIXER_HEIGHT },
+    { stackerPixels, STACKER_WIDTH, STACKER_HEIGHT },
+    { balancerPixels, BALANCER_WIDTH, BALANCER_HEIGHT }
+};
 
 static void createTile(
     u8 *tiles,
@@ -43,22 +69,91 @@ static void createTile(
     }
 }
 
-static void createMachineTile(
-    u8 *tiles,
-    int tileNumber,
-    int color
+static void rotatePixels(
+    const u16 *source,
+    int sourceWidth,
+    int sourceHeight,
+    int rotation,
+    u16 *destination
 )
 {
-    u8 *tile = tiles + tileNumber * TILE_BYTES;
+    int destinationWidth =
+        (rotation & 1) ? sourceHeight : sourceWidth;
 
-    for (int y = 0; y < 8; y++)
+    for (int y = 0; y < sourceHeight; y++)
     {
-        for (int x = 0; x < 8; x++)
+        for (int x = 0; x < sourceWidth; x++)
         {
-            if (x == 0 || x == 7 || y == 0 || y == 7)
-                tile[y * 8 + x] = 2;
-            else
-                tile[y * 8 + x] = color;
+            int dx;
+            int dy;
+
+            switch (rotation)
+            {
+                case 1:
+                    dx = sourceHeight - 1 - y;
+                    dy = x;
+                    break;
+
+                case 2:
+                    dx = sourceWidth - 1 - x;
+                    dy = sourceHeight - 1 - y;
+                    break;
+
+                case 3:
+                    dx = y;
+                    dy = sourceWidth - 1 - x;
+                    break;
+
+                default:
+                    dx = x;
+                    dy = y;
+                    break;
+            }
+
+            destination[dy * destinationWidth + dx] =
+                source[y * sourceWidth + x];
+        }
+    }
+}
+
+static void prepareMachineSprites(void)
+{
+    for (int machine = 0; machine < MACHINE_COUNT; machine++)
+    {
+        int sourceWidth = machineImages[machine].width;
+        int sourceHeight = machineImages[machine].height;
+
+        for (int rotation = 0; rotation < 4; rotation++)
+        {
+            int width =
+                (rotation & 1) ? sourceHeight : sourceWidth;
+
+            int height =
+                (rotation & 1) ? sourceWidth : sourceHeight;
+
+            SpriteSize size =
+                oamDimensionsToSize(width, height);
+
+            if (size == SpriteSize_Invalid)
+                continue;
+
+            machineGfx[machine][rotation] =
+                oamAllocateGfx(
+                    &oamSub,
+                    size,
+                    SpriteColorFormat_Bmp
+                );
+
+            if (machineGfx[machine][rotation] == NULL)
+                continue;
+
+            rotatePixels(
+                machineImages[machine].pixels,
+                sourceWidth,
+                sourceHeight,
+                rotation,
+                machineGfx[machine][rotation]
+            );
         }
     }
 }
@@ -94,25 +189,11 @@ void renderInit(void)
     BG_PALETTE_SUB[1] = RGB15(5, 7, 10);
     BG_PALETTE_SUB[2] = RGB15(10, 13, 18);
 
-    BG_PALETTE_SUB[3] = RGB15(0, 24, 12);
-    BG_PALETTE_SUB[4] = RGB15(5, 20, 31);
-    BG_PALETTE_SUB[5] = RGB15(31, 18, 2);
-    BG_PALETTE_SUB[6] = RGB15(25, 8, 25);
-    BG_PALETTE_SUB[7] = RGB15(31, 8, 8);
-    BG_PALETTE_SUB[8] = RGB15(5, 27, 25);
-    BG_PALETTE_SUB[9] = RGB15(25, 25, 5);
-    BG_PALETTE_SUB[10] = RGB15(18, 18, 24);
-
-    for (int i = 1; i <= 8; i++)
-    {
-        createMachineTile(
-            tiles,
-            4 + i,
-            2 + i
-        );
-    }
-
-    oamInit(&oamSub, SpriteMapping_Bmp_1D_128, false);
+    oamInit(
+        &oamSub,
+        SpriteMapping_Bmp_1D_128,
+        false
+    );
 
     hubGfx = oamAllocateGfx(
         &oamSub,
@@ -143,6 +224,8 @@ void renderInit(void)
         );
     }
 
+    prepareMachineSprites();
+
     bgShow(factoryBg);
 }
 
@@ -150,6 +233,12 @@ void renderFactory(const GameState *game)
 {
     if (game == NULL || factoryMap == NULL)
         return;
+
+    oamClear(
+        &oamSub,
+        FIRST_MACHINE_SPRITE,
+        SPRITE_COUNT - FIRST_MACHINE_SPRITE
+    );
 
     for (int y = 0; y < MAP_HEIGHT; y++)
     {
@@ -173,6 +262,8 @@ void renderFactory(const GameState *game)
         }
     }
 
+    int spriteId = FIRST_MACHINE_SPRITE;
+
     for (int i = 0; i < game->factory.building_count; i++)
     {
         const Building *building =
@@ -182,40 +273,64 @@ void renderFactory(const GameState *game)
             building->type > BUILDING_BALANCER)
             continue;
 
-        int width;
-        int height;
+        int machineIndex =
+            building->type - BUILDING_EXTRACTOR;
 
-        factoryGetBuildingSize(
-            (BuildingType)building->type,
-            building->rotation,
-            &width,
-            &height
+        int rotation = building->rotation & 3;
+
+        u16 *gfx =
+            machineGfx[machineIndex][rotation];
+
+        if (gfx == NULL)
+            continue;
+
+        int width =
+            (rotation & 1)
+            ? machineImages[machineIndex].height
+            : machineImages[machineIndex].width;
+
+        int height =
+            (rotation & 1)
+            ? machineImages[machineIndex].width
+            : machineImages[machineIndex].height;
+
+        int screenX =
+            128 + (building->x - game->world.camera.x) * 16;
+
+        int screenY =
+            96 + (building->y - game->world.camera.y) * 16;
+
+        if (screenX >= SCREEN_WIDTH ||
+            screenY >= SCREEN_HEIGHT ||
+            screenX + width <= 0 ||
+            screenY + height <= 0)
+            continue;
+
+        if (spriteId >= SPRITE_COUNT)
+            break;
+
+        SpriteSize size =
+            oamDimensionsToSize(width, height);
+
+        oamSet(
+            &oamSub,
+            spriteId,
+            screenX,
+            screenY,
+            1,
+            15,
+            size,
+            SpriteColorFormat_Bmp,
+            gfx,
+            -1,
+            false,
+            false,
+            false,
+            false,
+            false
         );
 
-        int startX =
-            16 + (building->x - game->world.camera.x) * 2;
-
-        int startY =
-            12 + (building->y - game->world.camera.y) * 2;
-
-        int tile = 4 + building->type;
-
-        for (int y = 0; y < height * 2; y++)
-        {
-            for (int x = 0; x < width * 2; x++)
-            {
-                int screenX = startX + x;
-                int screenY = startY + y;
-
-                if (screenX < 0 || screenX >= MAP_WIDTH ||
-                    screenY < 0 || screenY >= MAP_HEIGHT)
-                    continue;
-
-                factoryMap[
-                    screenY * MAP_WIDTH + screenX
-                ] = tile;
-            }
-        }
+        spriteId++;
     }
 }
 
