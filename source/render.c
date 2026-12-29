@@ -41,6 +41,11 @@ static u16 *machineGfx[MACHINE_COUNT][4];
 static u16 *previewGfx[MACHINE_COUNT][4];
 static u16 *itemGfx[ITEM_RENDER_CAPACITY];
 
+/* The world layer is static between camera moves. */
+static int cachedCameraX = -1;
+static int cachedCameraY = -1;
+static unsigned int cachedWorldSeed = 0;
+
 typedef struct
 {
     const u16 *pixels;
@@ -497,6 +502,11 @@ static void updateWorldBackground(const GameState *game)
 {
     if (game == NULL || factoryMap == NULL) return;
 
+    if (cachedCameraX == game->world.camera.x &&
+        cachedCameraY == game->world.camera.y &&
+        cachedWorldSeed == game->world.seed)
+        return;
+
     for (int y = 0; y < MAP_HEIGHT; y++)
         for (int x = 0; x < MAP_WIDTH; x++)
         {
@@ -531,6 +541,10 @@ static void updateWorldBackground(const GameState *game)
             int quadrant = (x & 1) | ((y & 1) << 1);
             factoryMap[y * MAP_WIDTH + x] = (u16)(tile + quadrant);
         }
+
+    cachedCameraX = game->world.camera.x;
+    cachedCameraY = game->world.camera.y;
+    cachedWorldSeed = game->world.seed;
 }
 
 void renderInit(void)
