@@ -45,6 +45,7 @@ static u16 *factoryMap;
 static u16 *machineGfx[MACHINE_COUNT][4];
 static u16 *previewGfx[MACHINE_COUNT][4];
 static u16 *itemGfx[ITEM_RENDER_CAPACITY];
+static u16 *beltCornerGfx[4][4];
 
 /* The world layer is static between camera moves. */
 static int cachedCameraX = -1;
@@ -353,6 +354,71 @@ static void prepareItemSprites(void)
             SpriteColorFormat_Bmp
         );
     }
+}
+
+static int beltPixelInArm(int x, int y, int direction)
+{
+    int dx = x - 7;
+    int dy = y - 7;
+    int ax = dx < 0 ? -dx : dx;
+    int ay = dy < 0 ? -dy : dy;
+
+    switch (direction & 3)
+    {
+        case BELT_UP:    return dy <= 0 && ax <= 3;
+        case BELT_RIGHT: return dx >= 0 && ay <= 3;
+        case BELT_DOWN:  return dy >= 0 && ax <= 3;
+        default:         return dx <= 0 && ay <= 3;
+    }
+}
+
+/* Prebuild all turn combinations so conveyor bends are drawn as real Ls. */
+static void prepareBeltCornerSprites(void)
+{
+    for (int incoming = 0; incoming < 4; incoming++)
+        for (int outgoing = 0; outgoing < 4; outgoing++)
+        {
+            if (incoming == outgoing)
+                continue;
+
+            u16 *pixels = oamAllocateGfx(
+                &oamSub, SpriteSize_16x16, SpriteColorFormat_Bmp);
+            beltCornerGfx[incoming][outgoing] = pixels;
+            if (pixels == NULL)
+                continue;
+
+            int entry = (incoming + 2) & 3;
+            for (int y = 0; y < 16; y++)
+                for (int x = 0; x < 16; x++)
+                {
+                    int inArm = beltPixelInArm(x, y, entry);
+                    int outArm = beltPixelInArm(x, y, outgoing);
+                    u16 color = 0;
+
+                    if (inArm || outArm)
+                    {
+                        int edge = (inArm && (x == 4 || x == 11 ||
+                                              y == 4 || y == 11)) ||
+                                   (outArm && (x == 4 || x == 11 ||
+                                               y == 4 || y == 11));
+                        color = 0x8000 | (edge
+                            ? RGB15(5, 7, 9)
+                            : RGB15(22, 24, 25));
+
+                        /* Small moving-direction chevrons on the belt. */
+                        if ((outgoing == BELT_RIGHT && x >= 9 && x <= 12 &&
+                             (y == 5 || y == 7 || y == 9)) ||
+                            (outgoing == BELT_LEFT && x >= 3 && x <= 6 &&
+                             (y == 5 || y == 7 || y == 9)) ||
+                            (outgoing == BELT_DOWN && y >= 9 && y <= 12 &&
+                             (x == 5 || x == 7 || x == 9)) ||
+                            (outgoing == BELT_UP && y >= 3 && y <= 6 &&
+                             (x == 5 || x == 7 || x == 9)))
+                            color = 0x8000 | RGB15(31, 31, 31);
+                    }
+                    pixels[y * 16 + x] = color;
+                }
+        }
 }
 
 static int shapePixelInside(
@@ -756,6 +822,7 @@ void renderInit(void)
 
     prepareMachineSprites();
     prepareItemSprites();
+    prepareBeltCornerSprites();
     prepareTrashSprite();
     prepareTunnelSprites();
 
@@ -886,6 +953,30 @@ void renderFactory(const GameState *game)
 
         int rotation = belt->direction & 3;
         u16 *gfx = machineGfx[1][rotation];
+
+        /* If another belt feeds this tile from a different direction,
+           use an L-shaped conveyor sprite instead of a straight segment. */
+        for (int previousIndex = 0;
+             previousIndex < MAX_BELT_SEGMENTS;
+             previousIndex++)
+        {
+            const BeltSegment *previous =
+                &game->belts.segments[previousIndex];
+            if (!previous->active || previous == belt)
+                continue;
+
+            int previousDirection = previous->direction & 3;
+            static const int directionX[4] = {0, 1, 0, -1};
+            static const int directionY[4] = {-1, 0, 1, 0};
+            if (previous->x + directionX[previousDirection] == belt->x &&
+                previous->y + directionY[previousDirection] == belt->y)
+            {
+                if (previousDirection != rotation &&
+                    beltCornerGfx[previousDirection][rotation] != NULL)
+                    gfx = beltCornerGfx[previousDirection][rotation];
+                break;
+            }
+        }
 
         if (gfx == NULL)
             continue;
