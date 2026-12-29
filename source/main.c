@@ -5,6 +5,7 @@
 #include "render.h"
 #include "game.h"
 #include "input.h"
+#include "belt_path_build.h"
 
 static PrintConsole topConsole;
 
@@ -33,6 +34,48 @@ static const char *buildingNames[] =
 };
 
 #define BUILDING_TYPE_COUNT 8
+
+static void addBeltPathPoint(
+    GameState *game,
+    int screenX,
+    int screenY
+)
+{
+    WorldPosition position;
+
+    if (!worldScreenToCell(
+        &game->world,
+        screenX,
+        screenY,
+        &position))
+        return;
+
+    if (game->belt_path.length == 0)
+    {
+        beltPathAddCell(
+            &game->belt_path,
+            position.x,
+            position.y
+        );
+
+        return;
+    }
+
+    WorldPosition *last =
+        &game->belt_path.cells[
+            game->belt_path.length - 1
+        ];
+
+    if (last->x == position.x &&
+        last->y == position.y)
+        return;
+
+    beltPathAddCell(
+        &game->belt_path,
+        position.x,
+        position.y
+    );
+}
 
 int main(void)
 {
@@ -79,6 +122,8 @@ int main(void)
                 &game.build,
                 buildingTypes[selected]
             );
+
+            beltPathClear(&game.belt_path);
         }
 
         if (input.pressed & KEY_LEFT)
@@ -92,6 +137,8 @@ int main(void)
                 &game.build,
                 buildingTypes[selected]
             );
+
+            beltPathClear(&game.belt_path);
         }
 
         if (input.pressed & KEY_A)
@@ -101,26 +148,71 @@ int main(void)
 
         if (input.pressed & KEY_B)
         {
-            buildCancel(&game.build);
+            if (selected == 1)
+            {
+                beltPathClear(&game.belt_path);
+            }
+            else
+            {
+                buildCancel(&game.build);
+            }
         }
 
-        if (input.touching)
+        if (selected == 1)
         {
-            buildUpdatePreview(
-                &game.build,
-                &game.world,
-                &game.factory,
-                input.touch_x,
-                input.touch_y
-            );
-        }
+            if (input.touch_pressed)
+            {
+                beltPathClear(&game.belt_path);
 
-        if (input.touch_released)
+                addBeltPathPoint(
+                    &game,
+                    input.touch_x,
+                    input.touch_y
+                );
+            }
+
+            if (input.touching)
+            {
+                addBeltPathPoint(
+                    &game,
+                    input.touch_x,
+                    input.touch_y
+                );
+            }
+
+            if (input.touch_released)
+            {
+                if (game.belt_path.length > 0)
+                {
+                    beltPathBuild(
+                        &game.belt_path,
+                        &game.belts
+                    );
+                }
+
+                beltPathClear(&game.belt_path);
+            }
+        }
+        else
         {
-            buildCommit(
-                &game.build,
-                &game.factory
-            );
+            if (input.touching)
+            {
+                buildUpdatePreview(
+                    &game.build,
+                    &game.world,
+                    &game.factory,
+                    input.touch_x,
+                    input.touch_y
+                );
+            }
+
+            if (input.touch_released)
+            {
+                buildCommit(
+                    &game.build,
+                    &game.factory
+                );
+            }
         }
 
         consoleSelect(&topConsole);
@@ -130,11 +222,24 @@ int main(void)
         printf("\n    FACTORY BUILDING");
         printf("\n\n    MACHINE: %s",
             buildingNames[selected]);
+
         printf("\n\n    LEFT / RIGHT: SELECT");
         printf("\n    A: ROTATE");
         printf("\n    B: CANCEL");
-        printf("\n    HOLD: PREVIEW");
-        printf("\n    RELEASE: PLACE");
+
+        if (selected == 1)
+        {
+            printf("\n\n    BELT PATH MODE");
+            printf("\n    HOLD AND DRAG");
+            printf("\n    RELEASE: BUILD");
+            printf("\n    PATH CELLS: %d",
+                game.belt_path.length);
+        }
+        else
+        {
+            printf("\n\n    HOLD: PREVIEW");
+            printf("\n    RELEASE: PLACE");
+        }
 
         renderFactory(&game);
         renderControls(&game);
