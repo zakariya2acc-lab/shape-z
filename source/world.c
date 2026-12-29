@@ -12,6 +12,23 @@ static int clampValue(int value, int minimum, int maximum)
     return value;
 }
 
+static unsigned int worldHash(
+    unsigned int seed,
+    int x,
+    int y
+)
+{
+    unsigned int value = seed;
+
+    value ^= (unsigned int)x * 374761393u;
+    value ^= (unsigned int)y * 668265263u;
+
+    value = (value ^ (value >> 13)) * 1274126177u;
+    value ^= value >> 16;
+
+    return value;
+}
+
 int worldIsInside(int x, int y)
 {
     return x >= 0 &&
@@ -33,6 +50,35 @@ void worldInit(WorldState *world, unsigned int seed)
     world->zoom = 1;
 }
 
+WorldTileType worldGetTileType(
+    const WorldState *world,
+    int x,
+    int y
+)
+{
+    if (world == 0 || !worldIsInside(x, y))
+        return WORLD_TILE_FLOOR;
+
+    return WORLD_TILE_FLOOR;
+}
+
+unsigned char worldGetTileVariant(
+    const WorldState *world,
+    int x,
+    int y
+)
+{
+    if (world == 0 || !worldIsInside(x, y))
+        return 0;
+
+    unsigned int value =
+        worldHash(world->seed, x, y);
+
+    return (unsigned char)(
+        value % WORLD_FLOOR_VARIANTS
+    );
+}
+
 int worldScreenToCell(
     const WorldState *world,
     int screenX,
@@ -47,7 +93,12 @@ int worldScreenToCell(
         screenY < 0 || screenY >= SCREEN_HEIGHT)
         return 0;
 
-    int zoom = clampValue(world->zoom, MIN_ZOOM, MAX_ZOOM);
+    int zoom = clampValue(
+        world->zoom,
+        MIN_ZOOM,
+        MAX_ZOOM
+    );
+
     int cellPixels = CELL_SIZE * zoom;
 
     int offsetX = screenX - SCREEN_WIDTH / 2;
@@ -65,7 +116,10 @@ int worldScreenToCell(
     position->x = world->camera.x + cellOffsetX;
     position->y = world->camera.y + cellOffsetY;
 
-    return worldIsInside(position->x, position->y);
+    return worldIsInside(
+        position->x,
+        position->y
+    );
 }
 
 int worldCellToScreen(
@@ -76,13 +130,20 @@ int worldCellToScreen(
     int *screenY
 )
 {
-    if (world == 0 || screenX == 0 || screenY == 0)
+    if (world == 0 ||
+        screenX == 0 ||
+        screenY == 0)
         return 0;
 
     if (!worldIsInside(cellX, cellY))
         return 0;
 
-    int zoom = clampValue(world->zoom, MIN_ZOOM, MAX_ZOOM);
+    int zoom = clampValue(
+        world->zoom,
+        MIN_ZOOM,
+        MAX_ZOOM
+    );
+
     int cellPixels = CELL_SIZE * zoom;
 
     *screenX =
@@ -108,9 +169,17 @@ void worldMoveCamera(
     world->camera.x += dx;
     world->camera.y += dy;
 
-    int zoom = clampValue(world->zoom, MIN_ZOOM, MAX_ZOOM);
-    int visibleWidth = SCREEN_WIDTH / (CELL_SIZE * zoom);
-    int visibleHeight = SCREEN_HEIGHT / (CELL_SIZE * zoom);
+    int zoom = clampValue(
+        world->zoom,
+        MIN_ZOOM,
+        MAX_ZOOM
+    );
+
+    int visibleWidth =
+        SCREEN_WIDTH / (CELL_SIZE * zoom);
+
+    int visibleHeight =
+        SCREEN_HEIGHT / (CELL_SIZE * zoom);
 
     int halfWidth = visibleWidth / 2;
     int halfHeight = visibleHeight / 2;
@@ -136,7 +205,11 @@ void worldSetZoom(
     if (world == 0)
         return;
 
-    world->zoom = clampValue(zoom, MIN_ZOOM, MAX_ZOOM);
+    world->zoom = (unsigned char)clampValue(
+        zoom,
+        MIN_ZOOM,
+        MAX_ZOOM
+    );
 
     worldMoveCamera(world, 0, 0);
 }
