@@ -7,6 +7,7 @@
 #include "input.h"
 #include "belt_path_build.h"
 #include "belt_simulation.h"
+#include "trash.h"
 
 static PrintConsole topConsole;
 
@@ -20,6 +21,7 @@ static const BuildingType buildingTypes[] =
     BUILDING_MIXER,
     BUILDING_STACKER,
     BUILDING_BALANCER,
+    BUILDING_TRASH,
     BUILDING_DELETE,
     BUILDING_NONE
 };
@@ -34,11 +36,14 @@ static const char *buildingNames[] =
     "MIXER",
     "STACKER",
     "BALANCER",
+    "TRASH",
     "DELETE",
     "MOVE"
 };
 
-#define BUILDING_TYPE_COUNT 10
+#define BUILDING_TYPE_COUNT 11
+#define TOOL_DELETE_INDEX 9
+#define TOOL_MOVE_INDEX 10
 #define FRAME_DELTA_TIME 16
 
 static void addBeltPathPoint(
@@ -245,6 +250,12 @@ int main(void)
                 &game.items
             );
 
+            trashUpdate(
+                &game.factory,
+                &game.belts,
+                &game.items
+            );
+
             playtimeTimer += FRAME_DELTA_TIME;
             if (playtimeTimer >= 1000)
             {
@@ -348,7 +359,7 @@ int main(void)
                 selected++;
                 if (selected >= BUILDING_TYPE_COUNT) selected = 0;
                 moveCancel(&game.move);
-                if (selected != 8 && selected != 9)
+                if (selected != TOOL_DELETE_INDEX && selected != TOOL_MOVE_INDEX)
                     buildSelect(&game.build, buildingTypes[selected]);
                 else
                     buildCancel(&game.build);
@@ -359,7 +370,7 @@ int main(void)
                 selected--;
                 if (selected < 0) selected = BUILDING_TYPE_COUNT - 1;
                 moveCancel(&game.move);
-                if (selected != 8 && selected != 9)
+                if (selected != TOOL_DELETE_INDEX && selected != TOOL_MOVE_INDEX)
                     buildSelect(&game.build, buildingTypes[selected]);
                 else
                     buildCancel(&game.build);
@@ -367,7 +378,7 @@ int main(void)
             }
         }
 
-        if ((input.pressed & KEY_A) && selected != 8 && selected != 9)
+        if ((input.pressed & KEY_A) && selected != TOOL_DELETE_INDEX && selected != TOOL_MOVE_INDEX)
         {
             buildRotate(&game.build);
         }
@@ -383,7 +394,7 @@ int main(void)
             }
         }
 
-        if (selected == 8)
+        if (selected == TOOL_DELETE_INDEX)
         {
             if (input.touch_released)
             {
@@ -393,7 +404,7 @@ int main(void)
                     gameDeleteBuildingAt(&game, position.x, position.y);
             }
         }
-        else if (selected == 9)
+        else if (selected == TOOL_MOVE_INDEX)
         {
             WorldPosition position;
 
@@ -522,12 +533,14 @@ int main(void)
 
         if (selected == 0)
             printf(" PLACE ON GOLD SHAPE DEPOSIT\\n");
-        else if (selected == 8)
+        else if (selected == TOOL_DELETE_INDEX)
             printf(" TAP A MACHINE OR BELT TO DELETE\\n");
-        else if (selected == 9)
+        else if (selected == TOOL_MOVE_INDEX)
             printf(" DRAG A MACHINE TO MOVE IT\\n");
         else if (selected == 1)
             printf(" DRAG ON MAP TO DRAW BELTS\\n");
+        else if (selected == 8)
+            printf(" FEED ITEMS HERE TO DISCARD\\n");
         else if (!gameIsBuildingUnlocked(&game, buildingTypes[selected]))
             printf(" MACHINE LOCKED - SEE REQUIREMENT\\n");
         else
