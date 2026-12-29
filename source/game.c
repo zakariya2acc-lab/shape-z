@@ -424,11 +424,7 @@ void gameResume(GameState *game)
 unsigned int gameGetHubLevel(const GameState *game)
 {
     if (game == 0) return 0;
-    if (game->hub.shapes_delivered >= 100) return 4;
-    if (game->hub.shapes_delivered >= 50) return 3;
-    if (game->hub.shapes_delivered >= 25) return 2;
-    if (game->hub.shapes_delivered >= 10) return 1;
-    return 0;
+    return hubGetTaskLevel(game->hub.shapes_delivered);
 }
 
 int gameIsBuildingUnlocked(const GameState *game, BuildingType type)
