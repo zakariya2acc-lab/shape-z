@@ -488,7 +488,7 @@ int main(void)
                     printf("\n    50 SHAPES + 25 COLORS");
                     break;
                 case BUILDING_STACKER:
-                    printf("\n    DELIVER 100 SHAPES");
+                    printf("\n    DELIVER 50 SHAPES");
                     break;
                 case BUILDING_BALANCER:
                     printf("\n    100 SHAPES + 50 COLORS");
