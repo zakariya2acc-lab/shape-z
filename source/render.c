@@ -25,6 +25,9 @@
 #define FIRST_MACHINE_SPRITE 1
 #define PREVIEW_SPRITE (SPRITE_COUNT - 1)
 #define ITEM_COLOR_COUNT 9
+#define ITEM_RENDER_CAPACITY 24
+#define MAX_RENDERED_BELTS 64
+#define MAX_RENDERED_MACHINES 32
 
 static int factoryBg;
 static u16 *hubGfx;
@@ -34,7 +37,7 @@ static u16 *factoryMap;
 
 static u16 *machineGfx[MACHINE_COUNT][4];
 static u16 *previewGfx[MACHINE_COUNT][4];
-static u16 *itemGfx[ITEM_COLOR_COUNT];
+static u16 *itemGfx[ITEM_RENDER_CAPACITY];
 
 typedef struct
 {
@@ -272,35 +275,113 @@ static void prepareMachineSprites(void)
 
 static void prepareItemSprites(void)
 {
-    for (int color = 0; color < ITEM_COLOR_COUNT; color++)
+    for (int slot = 0; slot < ITEM_RENDER_CAPACITY; slot++)
     {
-        itemGfx[color] = oamAllocateGfx(
+        itemGfx[slot] = oamAllocateGfx(
             &oamSub,
             SpriteSize_16x16,
             SpriteColorFormat_Bmp
         );
+    }
+}
 
-        if (itemGfx[color] == NULL)
-            continue;
+static int shapePixelInside(
+    unsigned char shape,
+    int x,
+    int y,
+    int layerInset
+)
+{
+    if (x < layerInset || x > 7 - layerInset ||
+        y < layerInset || y > 7 - layerInset)
+        return 0;
 
-        u16 *pixels = itemGfx[color];
+    int dx = x * 2 - 7;
+    int dy = y * 2 - 7;
+    int ax = dx < 0 ? -dx : dx;
+    int ay = dy < 0 ? -dy : dy;
 
-        for (int y = 0; y < 16; y++)
-        {
-            for (int x = 0; x < 16; x++)
+    switch (shape)
+    {
+        case SHAPE_CIRCLE:
+            return dx * dx + dy * dy <= 45 - layerInset * 12;
+
+        case SHAPE_RECTANGLE:
+            return x >= 1 + layerInset &&
+                   x <= 6 - layerInset &&
+                   y >= 1 + layerInset &&
+                   y <= 6 - layerInset;
+
+        case SHAPE_WINDMILL:
+            return (ax <= 2 + layerInset && ay <= 6 - layerInset) ||
+                   (ay <= 2 + layerInset && ax <= 6 - layerInset);
+
+        case SHAPE_STAR:
+            return ax + ay <= 8 - layerInset * 2 &&
+                   (ax <= 2 + layerInset || ay <= 2 + layerInset);
+
+        default:
+            return 0;
+    }
+}
+
+static u16 getOpaqueItemColor(int color)
+{
+    if (color < 0 || color >= ITEM_COLOR_COUNT)
+        color = COLOR_WHITE;
+    return (u16)(0x8000 | itemColors[color]);
+}
+
+/* Draw the actual four-quadrant shape and its visible stacked layers. */
+static void renderItemPixels(const Item *item, u16 *pixels)
+{
+    if (pixels == NULL)
+        return;
+
+    for (int i = 0; i < 16 * 16; i++)
+        pixels[i] = 0;
+
+    if (item == NULL || !itemIsValid(item))
+        return;
+
+    if (item->type == ITEM_COLOR)
+    {
+        u16 color = getOpaqueItemColor((int)item->data.color);
+        for (int y = 2; y <= 13; y++)
+            for (int x = 2; x <= 13; x++)
             {
                 int dx = x - 7;
                 int dy = y - 7;
-
-                int distance = dx * dx + dy * dy;
-
-                if (distance <= 25)
-                    pixels[y * 16 + x] =
-                        0x8000 | itemColors[color];
-                else
-                    pixels[y * 16 + x] = 0;
+                if (dx * dx + dy * dy <= 34)
+                    pixels[y * 16 + x] = color;
             }
-        }
+        return;
+    }
+
+    if (item->type != ITEM_SHAPE)
+        return;
+
+    for (int layer = 0; layer < item->data.shape.layer_count; layer++)
+    {
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++)
+            {
+                int quadrant = (y / 8) * 2 + (x / 8);
+                int localX = x & 7;
+                int localY = y & 7;
+                const ShapePart *part =
+                    &item->data.shape.layer[layer].part[quadrant];
+
+                if (part->shape == SHAPE_NONE)
+                    continue;
+
+                if (shapePixelInside(
+                    part->shape, localX, localY, layer))
+                {
+                    pixels[y * 16 + x] =
+                        getOpaqueItemColor(part->color);
+                }
+            }
     }
 }
 
@@ -572,7 +653,8 @@ void renderFactory(const GameState *game)
 
     int spriteId = FIRST_MACHINE_SPRITE;
 
-    /* Draw conveyor belts. */
+    /* Draw conveyor belts; reserve OAM capacity for machines and items. */
+    int beltSpriteCount = 0;
     for (int i = 0; i < MAX_BELT_SEGMENTS; i++)
     {
         const BeltSegment *belt =
@@ -599,7 +681,8 @@ void renderFactory(const GameState *game)
             screenY + 16 <= 0)
             continue;
 
-        if (spriteId >= PREVIEW_SPRITE)
+        if (spriteId >= PREVIEW_SPRITE ||
+            beltSpriteCount >= MAX_RENDERED_BELTS)
             break;
 
         oamSet(
@@ -621,9 +704,11 @@ void renderFactory(const GameState *game)
         );
 
         spriteId++;
+        beltSpriteCount++;
     }
 
     /* Draw factory machines. */
+    int machineSpriteCount = 0;
     for (int i = 0; i < game->factory.building_count; i++)
     {
         const Building *building =
@@ -638,13 +723,15 @@ void renderFactory(const GameState *game)
         {
             if (trashGfx == NULL || screenX >= SCREEN_WIDTH ||
                 screenY >= SCREEN_HEIGHT || screenX + 16 <= 0 ||
-                screenY + 16 <= 0 || spriteId >= PREVIEW_SPRITE)
+                screenY + 16 <= 0 || spriteId >= PREVIEW_SPRITE ||
+                machineSpriteCount >= MAX_RENDERED_MACHINES)
                 continue;
 
             oamSet(&oamSub, spriteId, screenX, screenY, 1, 15,
                 SpriteSize_16x16, SpriteColorFormat_Bmp,
                 trashGfx, -1, false, false, false, false, false);
             spriteId++;
+            machineSpriteCount++;
             continue;
         }
 
@@ -679,7 +766,8 @@ void renderFactory(const GameState *game)
             screenY + height <= 0)
             continue;
 
-        if (spriteId >= PREVIEW_SPRITE)
+        if (spriteId >= PREVIEW_SPRITE ||
+            machineSpriteCount >= MAX_RENDERED_MACHINES)
             break;
 
         SpriteSize size =
@@ -704,9 +792,11 @@ void renderFactory(const GameState *game)
         );
 
         spriteId++;
+        machineSpriteCount++;
     }
 
     /* Draw moving items above belts and machines. */
+    int itemSpriteCount = 0;
     for (int i = 0; i < MAX_BELT_SEGMENTS; i++)
     {
         const BeltSegment *belt =
@@ -715,7 +805,8 @@ void renderFactory(const GameState *game)
         if (!belt->active || belt->item_id == 0)
             continue;
 
-        if (spriteId >= PREVIEW_SPRITE)
+        if (spriteId >= PREVIEW_SPRITE ||
+            itemSpriteCount >= ITEM_RENDER_CAPACITY)
             break;
 
         const Item *item =
@@ -724,15 +815,12 @@ void renderFactory(const GameState *game)
         if (item == NULL)
             continue;
 
-        int color = getItemColor(item);
-
-        if (color < 0 || color >= ITEM_COLOR_COUNT)
-            color = COLOR_WHITE;
-
-        u16 *gfx = itemGfx[color];
+        u16 *gfx = itemGfx[itemSpriteCount];
 
         if (gfx == NULL)
             continue;
+
+        renderItemPixels(item, gfx);
 
         int screenX =
             128 + (belt->x - game->world.camera.x) * 16;
@@ -790,6 +878,7 @@ void renderFactory(const GameState *game)
         );
 
         spriteId++;
+        itemSpriteCount++;
     }
 
     /* Draw selected machine preview. */
