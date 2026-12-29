@@ -370,7 +370,7 @@ int main(void)
             helpMenu = 0;
         }
 
-        if ((input.pressed & KEY_X) && controlScreen == 0)
+        if ((input.pressed & KEY_R) && controlScreen == 0)
         {
             helpMenu = !helpMenu;
             upgradeMenu = 0;
