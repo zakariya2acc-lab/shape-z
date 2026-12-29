@@ -1,7 +1,9 @@
+
 #ifndef BUILD_H
 #define BUILD_H
 
 #include "factory.h"
+#include "belt.h"
 #include "world.h"
 
 typedef struct {
@@ -27,13 +29,15 @@ int buildUpdatePreview(
     BuildState *build,
     const WorldState *world,
     const Factory *factory,
+    const BeltSystem *belts,
     int screenX,
     int screenY
 );
 
 int buildCommit(
     BuildState *build,
-    Factory *factory
+    Factory *factory,
+    const BeltSystem *belts
 );
 
 void buildCancel(BuildState *build);
