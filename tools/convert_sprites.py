@@ -6,6 +6,7 @@ SOURCE = Path("graphics/original/buildings")
 HUB_OUTPUT = Path("source/hub_sprite.h")
 MACHINE_OUTPUT = Path("source/machine_sprites.h")
 
+
 def rgb15(r, g, b, a):
     if a < 128:
         return 0
@@ -16,6 +17,7 @@ def rgb15(r, g, b, a):
         | ((g >> 3) << 5)
         | ((b >> 3) << 10)
     )
+
 
 def convert_image(path, width, height):
     image = Image.open(path).convert("RGBA")
@@ -29,18 +31,20 @@ def convert_image(path, width, height):
         for r, g, b, a in image.getdata()
     ]
 
+
 def write_array(file, name, pixels):
     file.write(
         f"static const u16 {name}[{len(pixels)}] = {{\n"
     )
 
-    for i in range(0, len(pixels), 16):
+    for i in range(0, len(pixels), 12):
         line = ", ".join(
-            f"0x{p:04X}" for p in pixels[i:i + 16]
+            f"0x{p:04X}" for p in pixels[i:i + 12]
         )
         file.write("    " + line + ",\n")
 
     file.write("};\n\n")
+
 
 def main():
     hub = convert_image(SOURCE / "hub.png", 64, 64)
@@ -55,13 +59,14 @@ def main():
         file.write("#endif\n")
 
     machines = [
-        ("extractor", "miner.png", 32, 32),
-        ("cutter", "cutter.png", 64, 32),
-        ("rotater", "rotater.png", 32, 32),
-        ("painter", "painter.png", 64, 32),
-        ("mixer", "mixer.png", 64, 32),
-        ("stacker", "stacker.png", 64, 32),
-        ("balancer", "balancer.png", 64, 32),
+        ("extractor", "miner.png", 16, 16),
+        ("belt", "belt_top.png", 16, 16),
+        ("cutter", "cutter.png", 32, 16),
+        ("rotater", "rotater.png", 16, 16),
+        ("painter", "painter.png", 32, 16),
+        ("mixer", "mixer.png", 32, 16),
+        ("stacker", "stacker.png", 32, 16),
+        ("balancer", "balancer.png", 32, 16),
     ]
 
     with MACHINE_OUTPUT.open("w") as file:
@@ -77,6 +82,7 @@ def main():
             )
 
             write_array(file, name + "Pixels", pixels)
+
             file.write(
                 f"#define {name.upper()}_WIDTH {width}\n"
             )
@@ -87,6 +93,7 @@ def main():
         file.write("#endif\n")
 
     print("Hub and machine sprites converted successfully.")
+
 
 if __name__ == "__main__":
     main()
