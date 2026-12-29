@@ -1,3 +1,4 @@
+
 #include "world.h"
 
 static int clampValue(int value, int minimum, int maximum)
@@ -9,6 +10,14 @@ static int clampValue(int value, int minimum, int maximum)
         return maximum;
 
     return value;
+}
+
+int worldIsInside(int x, int y)
+{
+    return x >= 0 &&
+           x < WORLD_WIDTH &&
+           y >= 0 &&
+           y < WORLD_HEIGHT;
 }
 
 void worldInit(WorldState *world, unsigned int seed)
@@ -56,9 +65,33 @@ int worldScreenToCell(
     position->x = world->camera.x + cellOffsetX;
     position->y = world->camera.y + cellOffsetY;
 
-    if (position->x < 0 || position->x >= WORLD_WIDTH ||
-        position->y < 0 || position->y >= WORLD_HEIGHT)
+    return worldIsInside(position->x, position->y);
+}
+
+int worldCellToScreen(
+    const WorldState *world,
+    int cellX,
+    int cellY,
+    int *screenX,
+    int *screenY
+)
+{
+    if (world == 0 || screenX == 0 || screenY == 0)
         return 0;
+
+    if (!worldIsInside(cellX, cellY))
+        return 0;
+
+    int zoom = clampValue(world->zoom, MIN_ZOOM, MAX_ZOOM);
+    int cellPixels = CELL_SIZE * zoom;
+
+    *screenX =
+        SCREEN_WIDTH / 2 +
+        (cellX - world->camera.x) * cellPixels;
+
+    *screenY =
+        SCREEN_HEIGHT / 2 +
+        (cellY - world->camera.y) * cellPixels;
 
     return 1;
 }
