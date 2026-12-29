@@ -21,6 +21,8 @@
 typedef struct {
     WorldState world;
     SaveManager saves;
+    unsigned char storage_ready;
+    unsigned char current_slot;
     Factory factory;
     BuildState build;
     MoveState move;
@@ -53,6 +55,10 @@ void gameResume(GameState *game);
 unsigned int gameGetProductionLevel(const GameState *game);
 unsigned int gameGetHubLevel(const GameState *game);
 int gameIsBuildingUnlocked(const GameState *game, BuildingType type);
+
+int gameSaveSlot(GameState *game, int slot);
+int gameLoadSlot(GameState *game, int slot);
+int gameDeleteSaveSlot(GameState *game, int slot);
 
 int gameDeleteBuildingAt(
     GameState *game,
