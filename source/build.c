@@ -1,4 +1,5 @@
 #include "build.h"
+#include "hub.h"
 
 static int canPlaceWithBelts(const WorldState *world,
                              const Factory *factory,
@@ -13,7 +14,14 @@ static int canPlaceWithBelts(const WorldState *world,
     int width = 1, height = 1;
     factoryGetBuildingSize(type, rotation, &width, &height);
 
-    /* Every extractor footprint cell must belong to the same resource patch. */
+    /* The Hub is a fixed structure, not an empty build tile. */
+    if (x < HUB_WORLD_X + HUB_WORLD_WIDTH &&
+        x + width > HUB_WORLD_X &&
+        y < HUB_WORLD_Y + HUB_WORLD_HEIGHT &&
+        y + height > HUB_WORLD_Y)
+        return 0;
+
+    /* Every extractor footprint cell cell must belong to the same resource patch. */
     if (type == BUILDING_EXTRACTOR)
     {
         unsigned char sourceIndex = 0;
