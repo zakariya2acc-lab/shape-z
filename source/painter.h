@@ -5,6 +5,7 @@
 #include "factory.h"
 #include "belt.h"
 #include "item_pool.h"
+#include "shape.h"
 
 #define MAX_PAINTERS MAX_BUILDINGS
 
@@ -12,6 +13,12 @@ typedef struct
 {
     unsigned short building_id;
     unsigned int pending_item;
+
+    ShapeData pending_shape;
+    ShapeColor pending_color;
+
+    unsigned char has_shape;
+    unsigned char has_color;
     unsigned char active;
 } PainterState;
 
