@@ -13,6 +13,13 @@ jobs:
       - name: Get project files
         uses: actions/checkout@v4
 
+      - name: Download original Shapez sprites
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/tobspr-games/shapez.io.git /tmp/shapez-original
+          git -C /tmp/shapez-original sparse-checkout set res_raw/sprites
+          mkdir -p graphics/original
+          cp -R /tmp/shapez-original/res_raw/sprites/. graphics/original/
+
       - name: Build with BlocksDS
         run: |
           docker run --rm \
@@ -27,4 +34,11 @@ jobs:
         with:
           name: Shapez-DSi
           path: shapez-dsi.nds
+          if-no-files-found: error
+
+      - name: Upload original sprites
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shapez-Original-Sprites
+          path: graphics/original/sprites/
           if-no-files-found: error
