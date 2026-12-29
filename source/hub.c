@@ -39,11 +39,11 @@ static const HubOrder hubOrders[] =
 {
     { "SuSuSuSu", "FULL STAR", 10 },
     { "CuCuCuCu", "FULL CIRCLE", 25 },
-    { "----CuCu", "HALF CIRCLE", 45 },
-    { "RuRuRuRu", "FULL RECTANGLE", 65 },
+    { "CuCu----", "HALF CIRCLE", 45 },
+    { "--Ru----", "ROTATED QUARTER RECTANGLE", 65 },
     { "RuRu----", "HALF RECTANGLE", 90 },
     { "CrCrCrCr", "RED CIRCLE", 120 },
-    { "RbRb----", "HALF RED RECTANGLE", 155 },
+    { "RrRr----", "HALF RED RECTANGLE", 155 },
     { "CpCpCpCp", "PURPLE CIRCLE", 195 },
     { "SwSwSwSw", "WHITE STAR", 240 },
     { "CrCrCrCr:CrCrCrCr", "2-LAYER RED CIRCLE", 290 },
@@ -56,7 +56,7 @@ static const HubOrder freeplayOrders[] =
     { "CrCrCrCr:CrCrCrCr:CrCrCrCr:CrCrCrCr", "4-LAYER RED CIRCLE", 0 },
     { "CyCyCyCy:CyCyCyCy:CyCyCyCy:CyCyCyCy", "4-LAYER CYAN CIRCLE", 0 },
     { "WwWwWwWw:WwWwWwWw:WwWwWwWw:WwWwWwWw", "4-LAYER WHITE WINDMILL", 0 },
-    { "RuRuRuRu:RuRuRuRu:RuRuRuRu:RuRuRuRu", "4-LAYER RED RECTANGLE", 0 }
+    { "RrRrRrRr:RrRrRrRr:RrRrRrRr:RrRrRrRr", "4-LAYER RED RECTANGLE", 0 }
 };
 
 #define HUB_ORDER_COUNT (sizeof(hubOrders) / sizeof(hubOrders[0]))
