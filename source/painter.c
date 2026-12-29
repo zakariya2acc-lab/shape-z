@@ -208,25 +208,11 @@ void painterUpdate(
             {
                 state->has_shape = 1;
             }
-            else if (takeShape(
-                belts, items,
-                input2X, input2Y,
-                &state->pending_shape))
-            {
-                state->has_shape = 1;
-            }
         }
 
         if (!state->has_color)
         {
             if (takeColor(
-                belts, items,
-                input1X, input1Y,
-                &state->pending_color))
-            {
-                state->has_color = 1;
-            }
-            else if (takeColor(
                 belts, items,
                 input2X, input2Y,
                 &state->pending_color))
@@ -252,8 +238,6 @@ void painterUpdate(
         output.data.shape = painted;
 
         unsigned int newID = items->next_item_id;
-        if (newID == 0)
-            newID = 1;
 
         if (!itemPoolCreate(items, &output))
             continue;
