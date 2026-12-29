@@ -794,6 +794,64 @@ void renderFactory(const GameState *game)
             }
         }
     }
+
+    /* Draw a translucent machine ghost while dragging it. */
+    if (game->move.active && game->move.preview_valid &&
+        game->move.building_index >= 0 &&
+        game->move.building_index < game->factory.building_count)
+    {
+        const Building *building =
+            &game->factory.buildings[game->move.building_index];
+
+        if (building->type >= BUILDING_EXTRACTOR &&
+            building->type <= BUILDING_BALANCER)
+        {
+            int machineIndex =
+                building->type - BUILDING_EXTRACTOR;
+            int rotation = building->rotation & 3;
+            int width = (rotation & 1)
+                ? machineImages[machineIndex].height
+                : machineImages[machineIndex].width;
+            int height = (rotation & 1)
+                ? machineImages[machineIndex].width
+                : machineImages[machineIndex].height;
+
+            int screenX =
+                128 + (game->move.target_x - game->world.camera.x) * 16;
+            int screenY =
+                96 + (game->move.target_y - game->world.camera.y) * 16;
+
+            if (screenX < SCREEN_WIDTH &&
+                screenY < SCREEN_HEIGHT &&
+                screenX + width > 0 &&
+                screenY + height > 0)
+            {
+                SpriteSize size = oamDimensionsToSize(width, height);
+                u16 *gfx = previewGfx[machineIndex][rotation];
+
+                if (gfx != NULL && size != SpriteSize_Invalid)
+                {
+                    oamSet(
+                        &oamSub,
+                        PREVIEW_SPRITE,
+                        screenX,
+                        screenY,
+                        0,
+                        15,
+                        size,
+                        SpriteColorFormat_Bmp,
+                        gfx,
+                        -1,
+                        false,
+                        false,
+                        false,
+                        false,
+                        false
+                    );
+                }
+            }
+        }
+    }
 }
 
 void renderControls(const GameState *game)
