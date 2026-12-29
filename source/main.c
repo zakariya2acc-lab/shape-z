@@ -158,6 +158,8 @@ int main(void)
     int selected = 0;
     unsigned int autosaveTimer = 0;
     unsigned int playtimeTimer = 0;
+    int lastTouchX = -1;
+    int lastTouchY = -1;
 
     buildSelect(
         &game.build,
@@ -169,6 +171,12 @@ int main(void)
         swiWaitForVBlank();
 
         inputUpdate(&input);
+
+        if (input.touching)
+        {
+            lastTouchX = input.touch_x;
+            lastTouchY = input.touch_y;
+        }
 
         if (game.running && !game.paused)
         {
@@ -322,8 +330,8 @@ int main(void)
             if (input.touch_released)
             {
                 WorldPosition position;
-                if (worldScreenToCell(&game.world, input.touch_x,
-                                      input.touch_y, &position))
+                if (worldScreenToCell(&game.world, lastTouchX,
+                                      lastTouchY, &position))
                     gameDeleteBuildingAt(&game, position.x, position.y);
             }
         }
@@ -403,11 +411,7 @@ int main(void)
         }
         else
         {
-            if (selected == 9)
-            {
-                /* Machine movement is handled by the dedicated tool above. */
-            }
-            else if (gameIsBuildingUnlocked(&game, buildingTypes[selected]))
+            if (gameIsBuildingUnlocked(&game, buildingTypes[selected]))
             {
                 if (input.touching)
                 {
