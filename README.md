@@ -32,6 +32,9 @@ A Nintendo DS / DSi homebrew factory-building game inspired by Shapez.
 | Tunnel tool | Place two endpoints; their links are bidirectional |
 | Stylus drag with Move selected | Move a machine |
 | Start | Save the current slot |
+| Select | Pause / resume the factory |
+| A / B while paused | Resume |
+| X while paused | Save the current slot |
 
 ## Save support
 
