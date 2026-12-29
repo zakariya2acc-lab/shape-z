@@ -125,12 +125,11 @@ void cutterUpdate(
                 &belts->segments[inputIndex];
 
             unsigned int sourceID = input->item_id;
-
-            Item *source =
-                itemPoolGet(items, sourceID);
+            Item *source = itemPoolGet(items, sourceID);
 
             if (source != 0 &&
-                source->type == ITEM_SHAPE)
+                source->type == ITEM_SHAPE &&
+                shapeIsValid(&source->data.shape))
             {
                 ShapeData rightShape;
                 ShapeData leftShape;
@@ -140,52 +139,79 @@ void cutterUpdate(
                     &rightShape,
                     &leftShape))
                 {
-                    Item rightItem;
-                    Item leftItem;
+                    unsigned int rightID = 0;
+                    unsigned int leftID = 0;
+                    int rightCreated = 0;
+                    int leftCreated = 0;
 
-                    itemInit(&rightItem);
-                    itemInit(&leftItem);
-
-                    rightItem.type = ITEM_SHAPE;
-                    leftItem.type = ITEM_SHAPE;
-
-                    rightItem.data.shape = rightShape;
-                    leftItem.data.shape = leftShape;
-
-                    unsigned int rightID =
-                        items->next_item_id;
-
-                    int rightCreated =
-                        itemPoolCreate(items, &rightItem);
-
-                    unsigned int leftID =
-                        items->next_item_id;
-
-                    int leftCreated =
-                        itemPoolCreate(items, &leftItem);
-
-                    if (rightCreated && leftCreated)
+                    /*
+                     * A cut may produce an empty half.
+                     * Empty halves are not physical items and
+                     * must not block the cutter forever.
+                     */
+                    if (!shapeIsEmpty(&rightShape))
                     {
-                        state->pending_right = rightID;
-                        state->pending_left = leftID;
+                        Item rightItem;
+                        itemInit(&rightItem);
+                        rightItem.type = ITEM_SHAPE;
+                        rightItem.data.shape = rightShape;
 
-                        itemPoolRemove(items, sourceID);
-
-                        input->item_id = 0;
-                        input->progress = 0;
+                        rightID = items->next_item_id;
+                        rightCreated =
+                            itemPoolCreate(items, &rightItem);
                     }
                     else
                     {
-                        if (rightCreated)
+                        rightCreated = 1;
+                    }
+
+                    if (rightCreated &&
+                        !shapeIsEmpty(&leftShape))
+                    {
+                        Item leftItem;
+                        itemInit(&leftItem);
+                        leftItem.type = ITEM_SHAPE;
+                        leftItem.data.shape = leftShape;
+
+                        leftID = items->next_item_id;
+                        leftCreated =
+                            itemPoolCreate(items, &leftItem);
+                    }
+                    else if (rightCreated)
+                    {
+                        leftCreated = 1;
+                    }
+
+                    if (rightCreated && leftCreated)
+                    {
+                        if (itemPoolRemove(items, sourceID))
+                        {
+                            state->pending_right = rightID;
+                            state->pending_left = leftID;
+
+                            input->item_id = 0;
+                            input->progress = 0;
+                        }
+                        else
+                        {
+                            if (rightID != 0)
+                                itemPoolRemove(items, rightID);
+
+                            if (leftID != 0)
+                                itemPoolRemove(items, leftID);
+                        }
+                    }
+                    else
+                    {
+                        if (rightID != 0)
                             itemPoolRemove(items, rightID);
 
-                        if (leftCreated)
+                        if (leftID != 0)
                             itemPoolRemove(items, leftID);
                     }
                 }
             }
         }
-
         if (state->pending_right == 0 &&
             state->pending_left == 0)
             continue;
