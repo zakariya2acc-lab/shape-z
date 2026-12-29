@@ -450,7 +450,12 @@ int main(void)
             buildingNames[selected]);
 
         printf("\n\n    HUB LEVEL: %u", gameGetHubLevel(&game));
-        printf("\n    DELIVERED: %u SHAPES", game.hub.shapes_delivered);
+        printf("\n    DELIVERED: %u / %u",
+            game.hub.shapes_delivered,
+            hubGetTaskGoal(game.hub.shapes_delivered));
+        printf("\n    TARGET: %s",
+            hubGetTargetCode(game.hub.shapes_delivered));
+        printf("\n    REJECTED: %u", game.hub.shapes_rejected);
         printf("\n    EXTRACTED: %u S / %u C",
             game.shapes_extracted, game.colors_extracted);
         if (gameGetHubLevel(&game) == 0)
