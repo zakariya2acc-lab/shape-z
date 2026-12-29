@@ -135,6 +135,13 @@ int main(void)
                 &game.belts,
                 &game.items
             );
+
+            rotaterUpdate(
+                &game.rotaters,
+                &game.factory,
+                &game.belts,
+                &game.items
+            );
         }
 
         if (input.pressed & KEY_RIGHT)
@@ -175,13 +182,9 @@ int main(void)
         if (input.pressed & KEY_B)
         {
             if (selected == 1)
-            {
                 beltPathClear(&game.belt_path);
-            }
             else
-            {
                 buildCancel(&game.build);
-            }
         }
 
         if (selected == 1)
