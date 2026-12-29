@@ -29,7 +29,7 @@ static void getBeltDestination(const BeltSegment *segment, int *x, int *y)
 const char *hubGetTargetCode(unsigned int delivered)
 {
     if (delivered < 10)
-        return "Cu--------";
+        return "SuSuSuSu";
 
     if (delivered < 25)
         return "CuCuCuCu";
