@@ -52,6 +52,7 @@ void gamePause(GameState *game);
 void gameResume(GameState *game);
 unsigned int gameGetProductionLevel(const GameState *game);
 unsigned int gameGetHubLevel(const GameState *game);
+int gameIsBuildingUnlocked(const GameState *game, BuildingType type);
 
 int gameDeleteBuildingAt(
     GameState *game,
