@@ -425,7 +425,7 @@ int gameIsBuildingUnlocked(const GameState *game, BuildingType type)
             return delivered >= 50 && colors >= 25;
 
         case BUILDING_STACKER:
-            return delivered >= 100;
+            return delivered >= 50;
 
         case BUILDING_BALANCER:
             return delivered >= 100 && colors >= 50;
