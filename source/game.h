@@ -16,6 +16,7 @@
 #include "mixer.h"
 #include "stacker.h"
 #include "balancer.h"
+#include "hub.h"
 
 typedef struct {
     WorldState world;
@@ -35,6 +36,7 @@ typedef struct {
     MixerSystem mixers;
     StackerSystem stackers;
     BalancerSystem balancers;
+    HubState hub;
 
     unsigned char running;
     unsigned char paused;
@@ -49,6 +51,7 @@ void gameStart(GameState *game, int slot);
 void gamePause(GameState *game);
 void gameResume(GameState *game);
 unsigned int gameGetProductionLevel(const GameState *game);
+unsigned int gameGetHubLevel(const GameState *game);
 
 int gameDeleteBuildingAt(
     GameState *game,
