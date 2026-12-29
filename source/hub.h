@@ -12,7 +12,7 @@
 typedef struct
 {
     unsigned int shapes_delivered;
-    unsigned int shapes_rejected;
+    unsigned int items_rejected;
 } HubState;
 
 void hubInit(HubState *hub);
