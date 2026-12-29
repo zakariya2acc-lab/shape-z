@@ -92,6 +92,38 @@ static void createTile(
     }
 }
 
+static void createTerrainTile(
+    u8 *tiles,
+    int tileNumber,
+    int quadrant,
+    int variant
+)
+{
+    static const unsigned char basePalette[4] = {1, 5, 6, 7};
+    u8 *tile = tiles + tileNumber * TILE_BYTES;
+    int base = basePalette[variant & 3];
+    int offsetX = (quadrant & 1) * 8;
+    int offsetY = (quadrant >> 1) * 8;
+
+    for (int y = 0; y < 8; y++)
+    {
+        for (int x = 0; x < 8; x++)
+        {
+            int fullX = offsetX + x;
+            int fullY = offsetY + y;
+            int color = base;
+
+            /* A fine 16x16 cell outline gives the factory a readable grid. */
+            if (fullX == 15 || fullY == 15)
+                color = 2;
+            else if (((fullX + fullY + variant * 3) % 13) == 0)
+                color = (variant == 2) ? 5 : base;
+
+            tile[y * 8 + x] = (u8)color;
+        }
+    }
+}
+
 static void createResourceTile(
     u8 *tiles,
     int tileNumber,
@@ -117,7 +149,8 @@ static void createResourceTile(
                 : (distance >= 20 && distance <= 42) ||
                   (fullX >= 6 && fullX <= 9 &&
                    fullY >= 6 && fullY <= 9);
-            tile[y * 8 + x] = mark ? paletteIndex : 1;
+            int depositBase = (paletteIndex == 3) ? 5 : 6;
+            tile[y * 8 + x] = mark ? paletteIndex : depositBase;
         }
 }
 
@@ -422,10 +455,10 @@ void renderInit(void)
         int rightEdge = quadrant & 1;
         int bottomEdge = (quadrant >> 1) & 1;
 
-        createTile(tiles, TILE_FLOOR + quadrant, 0, 0);
-        createTile(tiles, TILE_GRID + quadrant, rightEdge, bottomEdge);
-        createTile(tiles, TILE_CORNER + quadrant, rightEdge, 0);
-        createTile(tiles, TILE_PLAIN + quadrant, 0, bottomEdge);
+        createTerrainTile(tiles, TILE_FLOOR + quadrant, quadrant, 0);
+        createTerrainTile(tiles, TILE_GRID + quadrant, quadrant, 1);
+        createTerrainTile(tiles, TILE_CORNER + quadrant, quadrant, 2);
+        createTerrainTile(tiles, TILE_PLAIN + quadrant, quadrant, 3);
 
         createResourceTile(
             tiles, TILE_SHAPE_SOURCE + quadrant, 3, quadrant);
@@ -433,11 +466,14 @@ void renderInit(void)
             tiles, TILE_COLOR_SOURCE + quadrant, 4, quadrant);
     }
 
-    BG_PALETTE_SUB[0] = RGB15(2, 3, 5);
-    BG_PALETTE_SUB[1] = RGB15(13, 16, 20);
-    BG_PALETTE_SUB[2] = RGB15(19, 23, 27);
+    BG_PALETTE_SUB[0] = RGB15(1, 2, 4);
+    BG_PALETTE_SUB[1] = RGB15(8, 10, 14);
+    BG_PALETTE_SUB[2] = RGB15(17, 20, 24);
     BG_PALETTE_SUB[3] = RGB15(31, 23, 3);
     BG_PALETTE_SUB[4] = RGB15(2, 27, 31);
+    BG_PALETTE_SUB[5] = RGB15(11, 14, 19);
+    BG_PALETTE_SUB[6] = RGB15(13, 16, 18);
+    BG_PALETTE_SUB[7] = RGB15(16, 14, 12);
 
     oamInit(
         &oamSub,
