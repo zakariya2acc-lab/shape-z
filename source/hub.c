@@ -40,6 +40,17 @@ const char *hubGetTargetCode(unsigned int delivered)
     return "CuCuCuCu:CrCrCrCr";
 }
 
+const char *hubGetTargetName(unsigned int delivered)
+{
+    if (delivered < 10)
+        return "FULL STAR";
+    if (delivered < 25)
+        return "FULL CIRCLE";
+    if (delivered < 50)
+        return "RED CIRCLE";
+    return "2-LAYER RED CIRCLE";
+}
+
 unsigned int hubGetTaskGoal(unsigned int delivered)
 {
     if (delivered < 10) return 10;
