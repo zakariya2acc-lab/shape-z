@@ -131,13 +131,14 @@ void cutterUpdate(
                 source->type == ITEM_SHAPE &&
                 shapeIsValid(&source->data.shape))
             {
-                ShapeData rightShape;
-                ShapeData leftShape;
+                ShapeData firstShape;
+                ShapeData secondShape;
 
                 if (shapeCut(
                     &source->data.shape,
-                    &rightShape,
-                    &leftShape))
+                    building->rotation,
+                    &firstShape,
+                    &secondShape))
                 {
                     unsigned int rightID = 0;
                     unsigned int leftID = 0;
@@ -149,12 +150,12 @@ void cutterUpdate(
                      * Empty halves are not physical items and
                      * must not block the cutter forever.
                      */
-                    if (!shapeIsEmpty(&rightShape))
+                    if (!shapeIsEmpty(&firstShape))
                     {
                         Item rightItem;
                         itemInit(&rightItem);
                         rightItem.type = ITEM_SHAPE;
-                        rightItem.data.shape = rightShape;
+                        rightItem.data.shape = firstShape;
 
                         rightID = items->next_item_id;
                         rightCreated =
@@ -166,12 +167,12 @@ void cutterUpdate(
                     }
 
                     if (rightCreated &&
-                        !shapeIsEmpty(&leftShape))
+                        !shapeIsEmpty(&secondShape))
                     {
                         Item leftItem;
                         itemInit(&leftItem);
                         leftItem.type = ITEM_SHAPE;
-                        leftItem.data.shape = leftShape;
+                        leftItem.data.shape = secondShape;
 
                         leftID = items->next_item_id;
                         leftCreated =
