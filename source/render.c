@@ -28,6 +28,8 @@
 
 static int factoryBg;
 static u16 *hubGfx;
+static u16 *trashGfx;
+static u16 *trashPreviewGfx;
 static u16 *factoryMap;
 
 static u16 *machineGfx[MACHINE_COUNT][4];
@@ -302,6 +304,40 @@ static void prepareItemSprites(void)
     }
 }
 
+static void prepareTrashSprite(void)
+{
+    trashGfx = oamAllocateGfx(
+        &oamSub, SpriteSize_16x16, SpriteColorFormat_Bmp);
+    trashPreviewGfx = oamAllocateGfx(
+        &oamSub, SpriteSize_16x16, SpriteColorFormat_Bmp);
+
+    for (int pass = 0; pass < 2; pass++)
+    {
+        u16 *pixels = pass == 0 ? trashGfx : trashPreviewGfx;
+        if (pixels == NULL) continue;
+
+        u16 body = 0x8000 | (pass == 0
+            ? RGB15(20, 22, 25) : RGB15(10, 11, 13));
+        u16 lid = 0x8000 | (pass == 0
+            ? RGB15(28, 29, 30) : RGB15(14, 14, 15));
+        u16 edge = 0x8000 | (pass == 0
+            ? RGB15(5, 7, 9) : RGB15(3, 4, 5));
+
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++)
+            {
+                u16 color = 0;
+                if (y >= 4 && y <= 13 && x >= 4 && x <= 11)
+                    color = (x == 4 || x == 11 || y == 13) ? edge : body;
+                if (y >= 2 && y <= 4 && x >= 3 && x <= 12)
+                    color = (y == 2 || x == 3 || x == 12) ? edge : lid;
+                if (y >= 6 && y <= 11 && (x == 6 || x == 9))
+                    color = lid;
+                pixels[y * 16 + x] = color;
+            }
+    }
+}
+
 static const Item *findRenderItem(
     const ItemPool *pool,
     unsigned int id
@@ -483,6 +519,7 @@ void renderInit(void)
 
     prepareMachineSprites();
     prepareItemSprites();
+    prepareTrashSprite();
 
     bgShow(factoryBg);
 }
@@ -592,6 +629,25 @@ void renderFactory(const GameState *game)
         const Building *building =
             &game->factory.buildings[i];
 
+        int screenX =
+            128 + (building->x - game->world.camera.x) * 16;
+        int screenY =
+            96 + (building->y - game->world.camera.y) * 16;
+
+        if (building->type == BUILDING_TRASH)
+        {
+            if (trashGfx == NULL || screenX >= SCREEN_WIDTH ||
+                screenY >= SCREEN_HEIGHT || screenX + 16 <= 0 ||
+                screenY + 16 <= 0 || spriteId >= PREVIEW_SPRITE)
+                continue;
+
+            oamSet(&oamSub, spriteId, screenX, screenY, 1, 15,
+                SpriteSize_16x16, SpriteColorFormat_Bmp,
+                trashGfx, -1, false, false, false, false, false);
+            spriteId++;
+            continue;
+        }
+
         if (building->type < BUILDING_EXTRACTOR ||
             building->type > BUILDING_BALANCER)
             continue;
@@ -616,12 +672,6 @@ void renderFactory(const GameState *game)
             (rotation & 1)
             ? machineImages[machineIndex].width
             : machineImages[machineIndex].height;
-
-        int screenX =
-            128 + (building->x - game->world.camera.x) * 16;
-
-        int screenY =
-            96 + (building->y - game->world.camera.y) * 16;
 
         if (screenX >= SCREEN_WIDTH ||
             screenY >= SCREEN_HEIGHT ||
@@ -804,6 +854,25 @@ void renderFactory(const GameState *game)
                     false
                 );
             }
+        }
+    }
+
+    /* Trash-station placement preview. */
+    if (game->build.active && game->build.preview_valid &&
+        game->build.selected_type == BUILDING_TRASH &&
+        trashPreviewGfx != NULL)
+    {
+        int screenX = 128 +
+            (game->build.preview_position.x - game->world.camera.x) * 16;
+        int screenY = 96 +
+            (game->build.preview_position.y - game->world.camera.y) * 16;
+
+        if (screenX < SCREEN_WIDTH && screenY < SCREEN_HEIGHT &&
+            screenX + 16 > 0 && screenY + 16 > 0)
+        {
+            oamSet(&oamSub, PREVIEW_SPRITE, screenX, screenY, 0, 15,
+                SpriteSize_16x16, SpriteColorFormat_Bmp,
+                trashPreviewGfx, -1, false, false, false, false, false);
         }
     }
 
