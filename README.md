@@ -10,7 +10,7 @@ A Nintendo DS / DSi homebrew factory-building game inspired by Shapez.
 - Belt drawing with continuous orthogonal paths, visible shape geometry and layers on moving items.
 - Paired tunnel endpoints that transfer items between distant belt sections.
 - Hub delivery with exact shape-code matching and rejected-item counting.
-- Twelve campaign Hub orders for star, circles, cutting, rectangles, colors, mixing and stacked layers.
+- Twenty-six campaign Hub orders for star, circles, cutting, rectangles, colors, mixing and stacked layers.
 - Endless freeplay after the campaign, with recurring four-layer shape challenges.
 - Gradual machine unlocks tied to campaign delivery and color-production milestones.
 - Move and delete tools, plus camera panning.

@@ -39,16 +39,30 @@ static const HubOrder hubOrders[] =
 {
     { "SuSuSuSu", "FULL STAR", 10 },
     { "CuCuCuCu", "FULL CIRCLE", 25 },
-    { "CuCu----", "HALF CIRCLE", 45 },
-    { "--Ru----", "ROTATED QUARTER RECTANGLE", 65 },
+    { "----CuCu", "HALF CIRCLE", 45 },
+    { "RuRuRuRu", "FULL RECTANGLE", 65 },
     { "RuRu----", "HALF RECTANGLE", 90 },
-    { "CrCrCrCr", "RED CIRCLE", 120 },
-    { "RrRr----", "HALF RED RECTANGLE", 155 },
-    { "CpCpCpCp", "PURPLE CIRCLE", 195 },
-    { "SwSwSwSw", "WHITE STAR", 240 },
-    { "CrCrCrCr:CrCrCrCr", "2-LAYER RED CIRCLE", 290 },
-    { "CyCyCyCy:CyCyCyCy", "2-LAYER CYAN CIRCLE", 345 },
-    { "SwSwSwSw:SwSwSwSw:SwSwSwSw", "3-LAYER WHITE STAR", 405 }
+    { "Cu------", "ONE CIRCLE QUADRANT", 120 },
+    { "CrCrCrCr", "RED CIRCLE", 155 },
+    { "RrRr----", "HALF RED RECTANGLE", 195 },
+    { "CpCpCpCp", "PURPLE CIRCLE", 240 },
+    { "ScScScSc", "CYAN STAR", 290 },
+    { "CrCrCrCr:CrCrCrCr", "2-LAYER RED CIRCLE", 345 },
+    { "SwSwSwSw:SwSwSwSw:SwSwSwSw", "3-LAYER WHITE STAR", 405 },
+    { "WwWwWwWw", "WHITE WINDMILL", 440 },
+    { "YyYyYyYy", "YELLOW RECTANGLE", 480 },
+    { "CbCbCbCb:SwSwSwSw", "2-LAYER BLUE CIRCLE", 525 },
+    { "WgWgWgWg:CpCpCpCp:SuSuSuSu", "3-LAYER MIXED SHAPES", 575 },
+    { "CrCrCrCr:RuRuRuRu:WwWwWwWw", "3-LAYER FACTORY MIX", 630 },
+    { "CyCyCyCy:CyCyCyCy:CyCyCyCy:CyCyCyCy", "4-LAYER CYAN CIRCLE", 690 },
+    { "CpCpCpCp:CpCpCpCp:CpCpCpCp:CpCpCpCp", "4-LAYER PURPLE CIRCLE", 755 },
+    { "YyYyYyYy:YyYyYyYy:YyYyYyYy:YyYyYyYy", "4-LAYER YELLOW RECTANGLE", 825 },
+    { "WwWwWwWw:WwWwWwWw:WwWwWwWw:WwWwWwWw", "4-LAYER WHITE WINDMILL", 900 },
+    { "SwSwSwSw:SwSwSwSw:SwSwSwSw:SwSwSwSw", "4-LAYER WHITE STAR", 980 },
+    { "CrCrCrCr:WgWgWgWg:CbCbCbCb:RuRuRuRu", "4-LAYER SHAPE MIX", 1065 },
+    { "CpCpCpCp:RrRrRrRr:CyCyCyCy:SuSuSuSu", "4-LAYER COLOR MIX", 1155 },
+    { "WwWwWwWw:CrCrCrCr:RyRyRyRy:CgCgCgCg", "4-LAYER ADVANCED MIX", 1250 },
+    { "CbCbCbCb:WgWgWgWg:RyRyRyRy:SwSwSwSw", "FINAL FACTORY SHAPE", 1350 }
 };
 
 static const HubOrder freeplayOrders[] =
@@ -61,7 +75,7 @@ static const HubOrder freeplayOrders[] =
 
 #define HUB_ORDER_COUNT (sizeof(hubOrders) / sizeof(hubOrders[0]))
 #define HUB_FREEPLAY_COUNT (sizeof(freeplayOrders) / sizeof(freeplayOrders[0]))
-#define HUB_CAMPAIGN_TOTAL 405u
+#define HUB_CAMPAIGN_TOTAL 1350u
 #define HUB_FREEPLAY_GOAL 75u
 
 static unsigned int hubOrderIndex(unsigned int delivered)

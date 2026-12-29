@@ -53,15 +53,15 @@ def main() -> int:
     campaign = [row for row in records if row[2] > 0]
     freeplay = [row for row in records if row[2] == 0]
 
-    if len(campaign) != 12:
-        raise ValueError(f"Expected 12 campaign orders, found {len(campaign)}")
+    if len(campaign) != 26:
+        raise ValueError(f"Expected 26 campaign orders, found {len(campaign)}")
     if len(freeplay) != 4:
         raise ValueError(f"Expected 4 freeplay recipes, found {len(freeplay)}")
 
     goals = [goal for _, _, goal in campaign]
     if goals != sorted(goals) or len(set(goals)) != len(goals):
         raise ValueError("Campaign delivery goals must be strictly increasing")
-    if goals[0] != 10 or goals[-1] != 405:
+    if goals[0] != 10 or goals[-1] != 1350:
         raise ValueError("Campaign must begin at 10 deliveries and finish at 405")
 
     for code, name, _ in campaign + freeplay:
