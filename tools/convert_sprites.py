@@ -2,57 +2,91 @@
 from PIL import Image
 from pathlib import Path
 
-SOURCE = Path("graphics/original/buildings/hub.png")
-OUTPUT = Path("source/hub_sprite.h")
-
-SIZE = 64
+SOURCE = Path("graphics/original/buildings")
+HUB_OUTPUT = Path("source/hub_sprite.h")
+MACHINE_OUTPUT = Path("source/machine_sprites.h")
 
 def rgb15(r, g, b, a):
     if a < 128:
         return 0
 
-    color = (
-        (r >> 3)
+    return (
+        0x8000
+        | (r >> 3)
         | ((g >> 3) << 5)
         | ((b >> 3) << 10)
     )
 
-    return color | 0x8000
-
-def main():
-    if not SOURCE.exists():
-        raise FileNotFoundError(SOURCE)
-
-    image = Image.open(SOURCE).convert("RGBA")
+def convert_image(path, width, height):
+    image = Image.open(path).convert("RGBA")
     image = image.resize(
-        (SIZE, SIZE),
+        (width, height),
         Image.Resampling.LANCZOS
     )
 
-    pixels = []
+    return [
+        rgb15(r, g, b, a)
+        for r, g, b, a in image.getdata()
+    ]
 
-    for r, g, b, a in image.getdata():
-        pixels.append(rgb15(r, g, b, a))
+def write_array(file, name, pixels):
+    file.write(
+        f"static const u16 {name}[{len(pixels)}] = {{\n"
+    )
 
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    for i in range(0, len(pixels), 16):
+        line = ", ".join(
+            f"0x{p:04X}" for p in pixels[i:i + 16]
+        )
+        file.write("    " + line + ",\n")
 
-    with OUTPUT.open("w") as file:
+    file.write("};\n\n")
+
+def main():
+    hub = convert_image(SOURCE / "hub.png", 64, 64)
+
+    with HUB_OUTPUT.open("w") as file:
         file.write("#ifndef HUB_SPRITE_H\n")
-        file.write("#define HUB_SPRITE_H\n\n")
+        file.write("#define HUB_SPRITE_H\n")
         file.write("#include <nds.h>\n\n")
         file.write("#define HUB_WIDTH 64\n")
         file.write("#define HUB_HEIGHT 64\n\n")
-        file.write("static const u16 hubPixels[4096] = {\n")
+        write_array(file, "hubPixels", hub)
+        file.write("#endif\n")
 
-        for i in range(0, len(pixels), 16):
-            line = ", ".join(
-                f"0x{p:04X}" for p in pixels[i:i + 16]
+    machines = [
+        ("extractor", "miner.png", 32, 32),
+        ("cutter", "cutter.png", 64, 32),
+        ("rotater", "rotater.png", 32, 32),
+        ("painter", "painter.png", 64, 32),
+        ("mixer", "mixer.png", 64, 32),
+        ("stacker", "stacker.png", 64, 32),
+        ("balancer", "balancer.png", 64, 32),
+    ]
+
+    with MACHINE_OUTPUT.open("w") as file:
+        file.write("#ifndef MACHINE_SPRITES_H\n")
+        file.write("#define MACHINE_SPRITES_H\n")
+        file.write("#include <nds.h>\n\n")
+
+        for name, filename, width, height in machines:
+            pixels = convert_image(
+                SOURCE / filename,
+                width,
+                height
             )
-            file.write("    " + line + ",\n")
 
-        file.write("};\n\n#endif\n")
+            write_array(file, name + "Pixels", pixels)
+            file.write(
+                f"#define {name.upper()}_WIDTH {width}\n"
+            )
+            file.write(
+                f"#define {name.upper()}_HEIGHT {height}\n\n"
+            )
 
-    print("Hub sprite converted successfully.")
+        file.write("#endif\n")
+
+    print("Hub and machine sprites converted successfully.")
 
 if __name__ == "__main__":
     main()
