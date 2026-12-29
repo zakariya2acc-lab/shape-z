@@ -20,5 +20,7 @@ void hubUpdate(HubState *hub, BeltSystem *belts, ItemPool *items);
 const char *hubGetTargetCode(unsigned int delivered);
 const char *hubGetTargetName(unsigned int delivered);
 unsigned int hubGetTaskGoal(unsigned int delivered);
+unsigned int hubGetTaskProgress(unsigned int delivered);
+unsigned int hubGetTaskLevel(unsigned int delivered);
 
 #endif
