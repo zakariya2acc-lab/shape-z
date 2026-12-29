@@ -634,28 +634,28 @@ int main(void)
 
         if (helpMenu)
         {
-            printf(" SHAPEZ DSi / FIELD GUIDE\\n");
-            printf("------------------------\\n");
-            printf(" START YOUR FACTORY\\n");
-            printf(" 1. Select EXTRACTOR.\\n");
-            printf(" 2. Place it on GOLD STAR\\n");
-            printf("    deposit, left of HUB.\\n");
-            printf(" 3. Press A to face HUB.\\n");
-            printf(" 4. Draw a BELT to HUB.\\n");
-            printf(" 5. RED deposit on right\\n");
-            printf("    gives paint colour.\\n");
-            printf("------------------------\\n");
-            printf(" HUB accepts exact target.\\n");
-            printf(" Wrong items are rejected.\\n");
-            printf(" PAINTER: shape + colour.\\n");
-            printf(" CUTTER: split a shape.\\n");
-            printf(" STACKER: add a layer.\\n");
-            printf("------------------------\\n");
-            printf(" LEFT/RIGHT: TOOLS\\n");
-            printf(" A: ROTATE  B: CANCEL\\n");
-            printf(" 2x DOWN: MAP / 2x UP: TOOLS\\n");
-            printf(" Y: UPGRADES  X/B: CLOSE\\n");
-            printf(" START: SAVE  SELECT: PAUSE\\n");
+            printf(" SHAPEZ DSi / FIELD GUIDE\n");
+            printf("------------------------\n");
+            printf(" START YOUR FACTORY\n");
+            printf(" 1. Select EXTRACTOR.\n");
+            printf(" 2. Place it on GOLD STAR\n");
+            printf("    deposit, left of HUB.\n");
+            printf(" 3. Press A to face HUB.\n");
+            printf(" 4. Draw a BELT to HUB.\n");
+            printf(" 5. RED deposit on right\n");
+            printf("    gives paint colour.\n");
+            printf("------------------------\n");
+            printf(" HUB accepts exact target.\n");
+            printf(" Wrong items are rejected.\n");
+            printf(" PAINTER: shape + colour.\n");
+            printf(" CUTTER: split a shape.\n");
+            printf(" STACKER: add a layer.\n");
+            printf("------------------------\n");
+            printf(" LEFT/RIGHT: TOOLS\n");
+            printf(" A: ROTATE  B: CANCEL\n");
+            printf(" 2x DOWN: MAP / 2x UP: TOOLS\n");
+            printf(" Y: UPGRADES  X/B: CLOSE\n");
+            printf(" START: SAVE  SELECT: PAUSE\n");
         }
         else if (upgradeMenu)
         {
