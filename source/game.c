@@ -456,7 +456,7 @@ int gameIsBuildingUnlocked(const GameState *game, BuildingType type)
             return delivered >= 90;
 
         case BUILDING_PAINTER:
-            return delivered >= 120 && colors >= 5;
+            return delivered >= 90 && colors >= 5;
 
         case BUILDING_MIXER:
             return delivered >= 155 && colors >= 20;
