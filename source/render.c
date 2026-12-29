@@ -102,18 +102,6 @@ static void createResourceTile(u8 *tiles, int tileNumber, int paletteIndex)
         }
 }
 
-static void createResourceTile(u8 *tiles, int tileNumber, int paletteIndex)
-{
-    u8 *tile = tiles + tileNumber * TILE_BYTES;
-    for (int y = 0; y < 8; y++)
-        for (int x = 0; x < 8; x++)
-        {
-            int dx = x - 3;
-            int dy = y - 3;
-            tile[y * 8 + x] = (dx == 0 || dy == 0 || (dx * dx + dy * dy <= 2)) ? paletteIndex : 1;
-        }
-}
-
 static void rotatePixels(
     const u16 *source,
     int sourceWidth,
