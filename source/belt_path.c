@@ -1,3 +1,4 @@
+
 #include "belt_path.h"
 
 void beltPathInit(BeltPath *path)
@@ -21,8 +22,7 @@ int beltPathAddCell(
     if (path->length >= MAX_BELT_PATH_LENGTH)
         return 0;
 
-    if (x < 0 || x >= WORLD_WIDTH ||
-        y < 0 || y >= WORLD_HEIGHT)
+    if (!worldIsInside(x, y))
         return 0;
 
     for (int i = 0; i < path->length; i++)
@@ -60,10 +60,11 @@ int beltPathAddCell(
 
 int beltPathValidate(
     const BeltPath *path,
-    const BeltSystem *belt
+    const BeltSystem *belt,
+    const Factory *factory
 )
 {
-    if (path == 0 || belt == 0)
+    if (path == 0 || belt == 0 || factory == 0)
         return 0;
 
     if (path->length == 0)
@@ -74,7 +75,13 @@ int beltPathValidate(
         int x = path->cells[i].x;
         int y = path->cells[i].y;
 
+        if (!worldIsInside(x, y))
+            return 0;
+
         if (!beltCanPlace(belt, x, y))
+            return 0;
+
+        if (factoryFindAt(factory, x, y) >= 0)
             return 0;
 
         if (i > 0)
