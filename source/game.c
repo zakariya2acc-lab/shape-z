@@ -71,6 +71,36 @@ static unsigned int gameGenerateSeed(int slot)
     return seed == 0 ? 1u : seed;
 }
 
+static int gameReadAndValidatePayload(FILE *file,
+                                          const GameSaveHeader *header)
+{
+    if (file == 0 || header == 0)
+        return 0;
+
+    unsigned char buffer[256];
+    unsigned int remaining = header->payload_size;
+    unsigned int hash = 2166136261u;
+
+    while (remaining > 0)
+    {
+        unsigned int chunk =
+            remaining > sizeof(buffer) ? sizeof(buffer) : remaining;
+
+        if (fread(buffer, 1, chunk, file) != chunk)
+            return 0;
+
+        for (unsigned int i = 0; i < chunk; i++)
+        {
+            hash ^= buffer[i];
+            hash *= 16777619u;
+        }
+
+        remaining -= chunk;
+    }
+
+    return hash == header->checksum;
+}
+
 static void gameScanSaveSlots(GameState *game)
 {
     if (game == 0 || !game->storage_ready)
@@ -90,6 +120,10 @@ static void gameScanSaveSlots(GameState *game)
                     header.magic == GAME_SAVE_MAGIC &&
                     header.version == GAME_SAVE_VERSION &&
                     header.payload_size == gameSavePayloadSize();
+
+        if (valid)
+            valid = gameReadAndValidatePayload(file, &header);
+
         fclose(file);
 
         if (valid)
