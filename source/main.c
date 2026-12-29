@@ -163,6 +163,7 @@ int main(void)
     int controlScreen = 0;
     int upTapWindow = 0;
     int downTapWindow = 0;
+    int pendingMapUp = 0;
 
     buildSelect(
         &game.build,
@@ -265,40 +266,82 @@ int main(void)
             autosaveTimer = 0;
         }
 
-        /* Double-tap UP selects upper-screen controls; DOWN selects map controls. */
+        /*
+         * Screen focus is switched with a double tap:
+         * DOWN twice enters map controls; UP twice returns to tool controls.
+         * A single UP in map mode is delayed briefly so it can still pan
+         * the camera when no second tap arrives.
+         */
+        int controlChanged = 0;
         if (upTapWindow > 0) upTapWindow--;
         if (downTapWindow > 0) downTapWindow--;
 
-        if (input.pressed & KEY_UP)
+        if (controlScreen == 1 && pendingMapUp && upTapWindow == 0)
         {
-            if (upTapWindow > 0)
-            {
-                controlScreen = 0;
-                upTapWindow = 0;
-                downTapWindow = 0;
-            }
-            else upTapWindow = 18;
+            worldMoveCamera(&game.world, 0, -1);
+            pendingMapUp = 0;
         }
 
-        if (input.pressed & KEY_DOWN)
+        if (controlScreen == 0)
         {
-            if (downTapWindow > 0)
+            if (input.pressed & KEY_UP)
             {
-                controlScreen = 1;
-                downTapWindow = 0;
-                upTapWindow = 0;
+                if (upTapWindow > 0)
+                {
+                    upTapWindow = 0;
+                    downTapWindow = 0;
+                }
+                else
+                {
+                    upTapWindow = 22;
+                }
             }
-            else downTapWindow = 18;
-        }
 
-        if (controlScreen == 1)
-        {
-            if (input.pressed & KEY_LEFT) worldMoveCamera(&game.world, -1, 0);
-            if (input.pressed & KEY_RIGHT) worldMoveCamera(&game.world, 1, 0);
-            if (input.pressed & KEY_UP) worldMoveCamera(&game.world, 0, -1);
-            if (input.pressed & KEY_DOWN) worldMoveCamera(&game.world, 0, 1);
+            if (input.pressed & KEY_DOWN)
+            {
+                if (downTapWindow > 0)
+                {
+                    controlScreen = 1;
+                    controlChanged = 1;
+                    downTapWindow = 0;
+                    upTapWindow = 0;
+                    pendingMapUp = 0;
+                }
+                else
+                {
+                    downTapWindow = 22;
+                }
+            }
         }
         else
+        {
+            if (input.pressed & KEY_UP)
+            {
+                if (upTapWindow > 0)
+                {
+                    controlScreen = 0;
+                    controlChanged = 1;
+                    upTapWindow = 0;
+                    downTapWindow = 0;
+                    pendingMapUp = 0;
+                }
+                else
+                {
+                    upTapWindow = 22;
+                    pendingMapUp = 1;
+                }
+            }
+
+            if (input.pressed & KEY_DOWN)
+                worldMoveCamera(&game.world, 0, 1);
+
+            if (!controlChanged && (input.pressed & KEY_LEFT))
+                worldMoveCamera(&game.world, -1, 0);
+            if (!controlChanged && (input.pressed & KEY_RIGHT))
+                worldMoveCamera(&game.world, 1, 0);
+        }
+
+        if (controlScreen == 0 && !controlChanged)
         {
             if (input.pressed & KEY_RIGHT)
             {
@@ -459,85 +502,46 @@ int main(void)
         consoleSelect(&topConsole);
         consoleClear();
 
-        printf("\n     SHAPEZ DSi");
-        printf("\n  ----------------------");
-        printf("\n  CONTROL: %s", controlScreen == 0 ? "TOP / TOOLS" : "BOTTOM / MAP");
-        printf("\n  TOOL: %s", buildingNames[selected]);
-        printf("\n  ----------------------");
-        printf("\n  HUB  LV.%u", gameGetHubLevel(&game));
-        printf("\n  TARGET: %s", hubGetTargetName(game.hub.shapes_delivered));
-        printf("\n  CODE: %s", hubGetTargetCode(game.hub.shapes_delivered));
-        printf("\n  DELIVERED: %u/%u", game.hub.shapes_delivered,
+        printf("      SHAPEZ DSi\\n");
+        printf("================================\\n");
+        printf(" FACTORY CONTROL PANEL\\n");
+        printf("--------------------------------\\n");
+        printf(" CONTROL: %s\\n", controlScreen == 0 ? "TOOLS / UPPER" : "MAP / LOWER");
+        printf(" TOOL: %s\\n", buildingNames[selected]);
+        printf("--------------------------------\\n");
+        printf(" HUB LEVEL: %u\\n", gameGetHubLevel(&game));
+        printf(" ORDER: %s\\n", hubGetTargetName(game.hub.shapes_delivered));
+        printf(" CODE: %s\\n", hubGetTargetCode(game.hub.shapes_delivered));
+        printf(" DELIVERED: %u / %u\\n", game.hub.shapes_delivered,
             hubGetTaskGoal(game.hub.shapes_delivered));
-        printf("\n  REJECTED: %u", game.hub.items_rejected);
-        printf("\n  EXTRACT: %uS %uC", game.shapes_extracted, game.colors_extracted);
-        if (gameGetHubLevel(&game) == 0)
-            printf("\n    GOAL: DELIVER 10 SHAPES");
-        else if (gameGetHubLevel(&game) == 1)
-            printf("\n    GOAL: DELIVER 25 SHAPES");
-        else if (gameGetHubLevel(&game) == 2)
-            printf("\n    GOAL: DELIVER 50 SHAPES");
-        else if (gameGetHubLevel(&game) == 3)
-            printf("\n    GOAL: DELIVER 100 SHAPES");
-        else
-            printf("\n    HUB LEVEL 4 COMPLETE");
+        printf(" REJECTED: %u\\n", game.hub.items_rejected);
+        printf("--------------------------------\\n");
+        printf(" EXTRACTED SHAPES: %u\\n", game.shapes_extracted);
+        printf(" EXTRACTED COLORS: %u\\n", game.colors_extracted);
+        printf(" WORLD: %03d, %03d\\n", game.world.camera.x, game.world.camera.y);
 
-        if (selected != 9 &&
-            !gameIsBuildingUnlocked(&game, buildingTypes[selected]))
-        {
-            printf("\n\n    MACHINE LOCKED");
-            switch (buildingTypes[selected])
-            {
-                case BUILDING_CUTTER:
-                    printf("\n    DELIVER 10 SHAPES");
-                    break;
-                case BUILDING_ROTATER:
-                    printf("\n    DELIVER 25 SHAPES");
-                    break;
-                case BUILDING_PAINTER:
-                    printf("\n    25 SHAPES + 10 COLORS");
-                    break;
-                case BUILDING_MIXER:
-                    printf("\n    50 SHAPES + 25 COLORS");
-                    break;
-                case BUILDING_STACKER:
-                    printf("\n    DELIVER 50 SHAPES");
-                    break;
-                case BUILDING_BALANCER:
-                    printf("\n    100 SHAPES + 50 COLORS");
-                    break;
-                default:
-                    break;
-            }
-        }
-
-        printf("\n  ----------------------");
-        printf("\n  DOUBLE UP: TOP CONTROL");
-        printf("\n  DOUBLE DOWN: MAP CONTROL");
-        if (controlScreen == 0) printf("\n  LEFT/RIGHT: CHANGE TOOL");
-        else printf("\n  D-PAD: MOVE MAP");
-        printf("\n  A: ROTATE  B: CANCEL");
-        printf("\n  START: SAVE");
-        printf("\n  SAVE: %s", game.storage_ready ? "ON" : "OFF");
-
-        if (selected == 8)
-        {
-            printf("\n  DELETE: TAP MACHINE/BELT");
-        }
+        if (selected == 0)
+            printf(" PLACE ON GOLD SHAPE DEPOSIT\\n");
+        else if (selected == 8)
+            printf(" TAP A MACHINE OR BELT TO DELETE\\n");
         else if (selected == 9)
-        {
-            printf("\n  MOVE: DRAG MACHINE");
-        }
+            printf(" DRAG A MACHINE TO MOVE IT\\n");
         else if (selected == 1)
-        {
-            printf("\n  BELT: DRAG TO DRAW");
-            printf("\n    PATH CELLS: %d",
-                game.belt_path.length);
-        }
+            printf(" DRAG ON MAP TO DRAW BELTS\\n");
+        else if (!gameIsBuildingUnlocked(&game, buildingTypes[selected]))
+            printf(" MACHINE LOCKED - SEE REQUIREMENT\\n");
         else
-        {
-            printf("\n  HOLD: PREVIEW / RELEASE: PLACE");
-        }
+            printf(" HOLD: PREVIEW / RELEASE: BUILD\\n");
+
+        printf("--------------------------------\\n");
+        printf(" DOUBLE DOWN: MAP CONTROL\\n");
+        printf(" DOUBLE UP: TOOL CONTROL\\n");
+        if (controlScreen == 0)
+            printf(" LEFT / RIGHT: SELECT TOOL\\n");
+        else
+            printf(" D-PAD: PAN MAP\\n");
+        printf(" A: ROTATE   B: CANCEL\\n");
+        printf(" START: SAVE  [%s]\\n", game.storage_ready ? "ON" : "OFF");
 
         renderFactory(&game);
         renderControls(&game);
