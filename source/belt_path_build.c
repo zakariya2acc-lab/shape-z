@@ -1,3 +1,4 @@
+
 #include "belt_path_build.h"
 
 static BeltDirection getDirection(
@@ -21,13 +22,14 @@ static BeltDirection getDirection(
 
 int beltPathBuild(
     const BeltPath *path,
-    BeltSystem *belt
+    BeltSystem *belt,
+    const Factory *factory
 )
 {
-    if (path == 0 || belt == 0)
+    if (path == 0 || belt == 0 || factory == 0)
         return 0;
 
-    if (!beltPathValidate(path, belt))
+    if (!beltPathValidate(path, belt, factory))
         return 0;
 
     if (path->length > MAX_BELT_SEGMENTS - belt->segment_count)
@@ -68,7 +70,6 @@ int beltPathBuild(
             path->cells[i].y,
             direction))
         {
-            /* Roll back any segments already placed. */
             for (int j = 0; j < placed; j++)
             {
                 beltRemove(
