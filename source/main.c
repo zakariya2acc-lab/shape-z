@@ -136,6 +136,7 @@ int main(void)
 
             extractorUpdate(
                 &game.extractors,
+                &game.world,
                 &game.factory,
                 &game.belts,
                 &game.items,
@@ -288,6 +289,7 @@ int main(void)
             {
                 buildCommit(
                     &game.build,
+                    &game.world,
                     &game.factory,
                     &game.belts
                 );
