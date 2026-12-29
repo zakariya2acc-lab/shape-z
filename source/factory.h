@@ -1,3 +1,4 @@
+
 #ifndef FACTORY_H
 #define FACTORY_H
 
@@ -58,6 +59,11 @@ int factoryFindAt(
     int y
 );
 
+int factoryFindById(
+    const Factory *factory,
+    unsigned short building_id
+);
+
 int factoryDeleteAt(
     Factory *factory,
     int x,
@@ -71,10 +77,12 @@ int factoryMove(
     int toX,
     int toY
 );
+
 void factoryGetBuildingSize(
     BuildingType type,
     int rotation,
     int *width,
     int *height
 );
+
 #endif
