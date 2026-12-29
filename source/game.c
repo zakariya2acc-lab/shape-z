@@ -1,3 +1,4 @@
+
 #include "game.h"
 
 void gameInit(GameState *game)
@@ -9,6 +10,9 @@ void gameInit(GameState *game)
     factoryInit(&game->factory);
     buildInit(&game->build);
     moveInit(&game->move);
+
+    beltInit(&game->belts);
+    beltPathInit(&game->belt_path);
 
     game->running = 0;
     game->paused = 0;
@@ -33,6 +37,9 @@ void gameStart(GameState *game, int slot)
     factoryInit(&game->factory);
     buildInit(&game->build);
     moveInit(&game->move);
+
+    beltInit(&game->belts);
+    beltPathInit(&game->belt_path);
 
     game->running = 1;
     game->paused = 0;
