@@ -5,6 +5,8 @@ from pathlib import Path
 SOURCE = Path("graphics/original/buildings")
 HUB_OUTPUT = Path("source/hub_sprite.h")
 MACHINE_OUTPUT = Path("source/machine_sprites.h")
+BELT_SOURCE = Path("graphics/original/belt/built")
+BELT_OUTPUT = Path("source/belt_sprites.h")
 
 
 def rgb15(r, g, b, a):
@@ -92,7 +94,24 @@ def main():
 
         file.write("#endif\n")
 
-    print("Hub and machine sprites converted successfully.")
+    # Use the first frame of the original Shapez straight conveyor.
+    # The 14-frame animation can be added later without changing the renderer.
+    belt = convert_image(
+        BELT_SOURCE / "forward_0.png",
+        16,
+        16
+    )
+
+    with BELT_OUTPUT.open("w") as file:
+        file.write("#ifndef BELT_SPRITES_H\\n")
+        file.write("#define BELT_SPRITES_H\\n")
+        file.write("#include <nds.h>\\n\\n")
+        file.write("#define BELT_FORWARD_WIDTH 16\\n")
+        file.write("#define BELT_FORWARD_HEIGHT 16\\n\\n")
+        write_array(file, "beltForwardPixels", belt)
+        file.write("#endif\\n")
+
+    print("Hub, machine and original straight-belt sprites converted successfully.")
 
 
 if __name__ == "__main__":
