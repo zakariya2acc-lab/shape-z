@@ -953,29 +953,38 @@ void renderFactory(const GameState *game)
         int rotation = belt->direction & 3;
         u16 *gfx = machineGfx[1][rotation];
 
-        /* If another belt feeds this tile from a different direction,
-           use an L-shaped conveyor sprite instead of a straight segment. */
+        /*
+         * Find the segment that actually turns into this tile.
+         * Do not stop at the first predecessor: a connected junction can
+         * have a straight feeder before its turning feeder in the pool.
+         */
+        static const int directionX[4] = {0, 1, 0, -1};
+        static const int directionY[4] = {-1, 0, 1, 0};
+        int incomingDirection = -1;
+
         for (int previousIndex = 0;
              previousIndex < MAX_BELT_SEGMENTS;
              previousIndex++)
         {
             const BeltSegment *previous =
                 &game->belts.segments[previousIndex];
+
             if (!previous->active || previous == belt)
                 continue;
 
             int previousDirection = previous->direction & 3;
-            static const int directionX[4] = {0, 1, 0, -1};
-            static const int directionY[4] = {-1, 0, 1, 0};
             if (previous->x + directionX[previousDirection] == belt->x &&
-                previous->y + directionY[previousDirection] == belt->y)
+                previous->y + directionY[previousDirection] == belt->y &&
+                previousDirection != rotation)
             {
-                if (previousDirection != rotation &&
-                    beltCornerGfx[previousDirection][rotation] != NULL)
-                    gfx = beltCornerGfx[previousDirection][rotation];
+                incomingDirection = previousDirection;
                 break;
             }
         }
+
+        if (incomingDirection >= 0 &&
+            beltCornerGfx[incomingDirection][rotation] != NULL)
+            gfx = beltCornerGfx[incomingDirection][rotation];
 
         if (gfx == NULL)
             continue;
