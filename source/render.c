@@ -1044,7 +1044,9 @@ void renderFactory(const GameState *game)
          */
         static const int directionX[4] = {0, 1, 0, -1};
         static const int directionY[4] = {-1, 0, 1, 0};
-        int incomingDirection = -1;
+        int hasStraightInput = 0;
+        int hasRightSideInput = 0;
+        int hasLeftSideInput = 0;
 
         for (int previousIndex = 0;
              previousIndex < MAX_BELT_SEGMENTS;
@@ -1057,24 +1059,43 @@ void renderFactory(const GameState *game)
                 continue;
 
             int previousDirection = previous->direction & 3;
-            if (previous->x + directionX[previousDirection] == belt->x &&
-                previous->y + directionY[previousDirection] == belt->y &&
-                previousDirection != rotation)
-            {
-                incomingDirection = previousDirection;
-                break;
-            }
+            if (previous->x + directionX[previousDirection] != belt->x ||
+                previous->y + directionY[previousDirection] != belt->y)
+                continue;
+
+            /*
+             * Match the original Shapez direction choice:
+             * a straight incoming belt takes priority over side inputs;
+             * a corner is selected only when exactly one side feeds in.
+             */
+            if (previousDirection == rotation)
+                hasStraightInput = 1;
+            else if (previousDirection == ((rotation + 1) & 3))
+                hasRightSideInput = 1;
+            else if (previousDirection == ((rotation + 3) & 3))
+                hasLeftSideInput = 1;
         }
 
-        if (incomingDirection >= 0)
+        if (!hasStraightInput)
         {
-            int turn = (rotation - incomingDirection + 4) & 3;
+            /*
+             * Original Shapez corner sprites are oriented from the
+             * incoming direction, not from the destination belt alone.
+             */
+            int incomingDirection = -1;
+            if (hasRightSideInput && !hasLeftSideInput)
+                incomingDirection = (rotation + 3) & 3;
+            else if (hasLeftSideInput && !hasRightSideInput)
+                incomingDirection = (rotation + 1) & 3;
 
-            /* Original Shapez corner sprites: turn=1 right, turn=3 left. */
-            if (turn == 1 && beltRightGfx[incomingDirection] != NULL)
-                gfx = beltRightGfx[incomingDirection];
-            else if (turn == 3 && beltLeftGfx[incomingDirection] != NULL)
-                gfx = beltLeftGfx[incomingDirection];
+            if (incomingDirection >= 0)
+            {
+                int turn = (rotation - incomingDirection + 4) & 3;
+                if (turn == 1 && beltRightGfx[incomingDirection] != NULL)
+                    gfx = beltRightGfx[incomingDirection];
+                else if (turn == 3 && beltLeftGfx[incomingDirection] != NULL)
+                    gfx = beltLeftGfx[incomingDirection];
+            }
         }
 
         if (gfx == NULL)
