@@ -418,6 +418,51 @@ static int shapePixelInside(
     }
 }
 
+/* Shapez pieces are quadrants of one 16x16 shape, not four mini-shapes. */
+static int shapePixelInsideItem(
+    unsigned char shape,
+    int x,
+    int y,
+    int layerInset
+)
+{
+    if (x < layerInset || x > 15 - layerInset ||
+        y < layerInset || y > 15 - layerInset)
+        return 0;
+
+    int dx = x * 2 - 15;
+    int dy = y * 2 - 15;
+    int ax = dx < 0 ? -dx : dx;
+    int ay = dy < 0 ? -dy : dy;
+
+    switch (shape)
+    {
+        case SHAPE_CIRCLE:
+            return dx * dx + dy * dy <=
+                   (15 - layerInset * 2) * (15 - layerInset * 2);
+
+        case SHAPE_RECTANGLE:
+            return x >= 1 + layerInset &&
+                   x <= 14 - layerInset &&
+                   y >= 1 + layerInset &&
+                   y <= 14 - layerInset;
+
+        case SHAPE_WINDMILL:
+            return (ax <= 3 + layerInset * 2 &&
+                    ay <= 14 - layerInset * 2) ||
+                   (ay <= 3 + layerInset * 2 &&
+                    ax <= 14 - layerInset * 2);
+
+        case SHAPE_STAR:
+            return ax + ay <= 19 - layerInset * 3 &&
+                   (ax <= 5 + layerInset ||
+                    ay <= 5 + layerInset);
+
+        default:
+            return 0;
+    }
+}
+
 static u16 getOpaqueItemColor(int color)
 {
     if (color < 0 || color >= ITEM_COLOR_COUNT)
@@ -460,16 +505,14 @@ static void renderItemPixels(const Item *item, u16 *pixels)
             for (int x = 0; x < 16; x++)
             {
                 int quadrant = (y / 8) * 2 + (x / 8);
-                int localX = x & 7;
-                int localY = y & 7;
                 const ShapePart *part =
                     &item->data.shape.layer[layer].part[quadrant];
 
                 if (part->shape == SHAPE_NONE)
                     continue;
 
-                if (shapePixelInside(
-                    part->shape, localX, localY, layer))
+                if (shapePixelInsideItem(
+                    part->shape, x, y, layer))
                 {
                     pixels[y * 16 + x] =
                         getOpaqueItemColor(part->color);
