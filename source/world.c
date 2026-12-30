@@ -32,8 +32,46 @@ void worldInit(WorldState *world, unsigned int seed)
     world->zoom = 1;
 }
 
-/* Nineteen seed-based resource patches: twelve shape sources and seven color sources.
-   Each patch is a 5x5 area, so several extractors can share one deposit. */
+/*
+ * Build organic resource patches from overlapping deterministic ellipses.
+ * This follows the original Shapez map-chunk approach: a patch is composed
+ * from several jittered circles instead of a rigid square of resource tiles.
+ */
+static int resourcePatchContains(
+    const WorldState *world,
+    int patchIndex,
+    int x,
+    int y,
+    int centerX,
+    int centerY
+)
+{
+    for (int circle = 0; circle < 5; circle++)
+    {
+        unsigned int jitter = worldHash(
+            world->seed,
+            patchIndex * 29 + circle * 7 + 3,
+            patchIndex * 11 + circle * 13 + 5
+        );
+
+        int offsetRange = 2 - circle / 2;
+        int offsetX = (int)(jitter % (unsigned int)(offsetRange * 2 + 1))
+                      - offsetRange;
+        int offsetY = (int)((jitter >> 8) %
+                      (unsigned int)(offsetRange * 2 + 1)) - offsetRange;
+        int radius = 2 + ((jitter >> 16) & 1);
+        int dx = x - (centerX + offsetX);
+        int dy = y - (centerY + offsetY);
+
+        /* Slightly stretched ellipses create the natural patch outline. */
+        if (dx * dx * 4 + dy * dy * 5 <= radius * radius * 4)
+            return 1;
+    }
+
+    return 0;
+}
+
+/* Nineteen seed-based organic patches: twelve shape and seven color sources. */
 static int findResourcePatch(const WorldState *world, int x, int y,
                              WorldResourceType *type, unsigned char *index)
 {
@@ -47,7 +85,7 @@ static int findResourcePatch(const WorldState *world, int x, int y,
         int centerX = 26 + column * 51 + (int)(jitter % 9) - 4;
         int centerY = 28 + row * 65 + (int)((jitter >> 8) % 9) - 4;
 
-        /* Place one shape patch and one color patch beside the starting Hub. */
+        /* Keep the starter shape and color deposits beside the Hub. */
         if (i == 11)
         {
             centerX = 122;
@@ -59,8 +97,8 @@ static int findResourcePatch(const WorldState *world, int x, int y,
             centerY = 128;
         }
 
-        if (x >= centerX - 2 && x <= centerX + 2 &&
-            y >= centerY - 2 && y <= centerY + 2)
+        if (resourcePatchContains(
+            world, i, x, y, centerX, centerY))
         {
             if (i < 12)
             {
