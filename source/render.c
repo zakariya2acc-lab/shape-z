@@ -46,7 +46,8 @@ static u8 *factoryPixels;
 static u16 *machineGfx[MACHINE_COUNT][4];
 static u16 *previewGfx[MACHINE_COUNT][4];
 static u16 *itemGfx[ITEM_RENDER_CAPACITY];
-static u16 *beltCornerGfx[4][4];
+static u16 *beltLeftGfx[4];
+static u16 *beltRightGfx[4];
 
 /* The world layer is static between camera moves. */
 static int cachedCameraX = -1;
@@ -357,69 +358,24 @@ static void prepareItemSprites(void)
     }
 }
 
-static int beltPixelInArm(int x, int y, int direction)
-{
-    int dx = x - 7;
-    int dy = y - 7;
-    int ax = dx < 0 ? -dx : dx;
-    int ay = dy < 0 ? -dy : dy;
-
-    switch (direction & 3)
-    {
-        case BELT_UP:    return dy <= 0 && ax <= 3;
-        case BELT_RIGHT: return dx >= 0 && ay <= 3;
-        case BELT_DOWN:  return dy >= 0 && ax <= 3;
-        default:         return dx <= 0 && ay <= 3;
-    }
-}
-
-/* Prebuild all turn combinations so conveyor bends are drawn as real Ls. */
+/* Original Shapez left/right conveyor corner sprites, rotated for all travel directions. */
 static void prepareBeltCornerSprites(void)
 {
-    for (int incoming = 0; incoming < 4; incoming++)
-        for (int outgoing = 0; outgoing < 4; outgoing++)
-        {
-            if (incoming == outgoing)
-                continue;
+    for (int rotation = 0; rotation < 4; rotation++)
+    {
+        beltLeftGfx[rotation] = oamAllocateGfx(
+            &oamSub, SpriteSize_16x16, SpriteColorFormat_Bmp);
+        beltRightGfx[rotation] = oamAllocateGfx(
+            &oamSub, SpriteSize_16x16, SpriteColorFormat_Bmp);
 
-            u16 *pixels = oamAllocateGfx(
-                &oamSub, SpriteSize_16x16, SpriteColorFormat_Bmp);
-            beltCornerGfx[incoming][outgoing] = pixels;
-            if (pixels == NULL)
-                continue;
+        if (beltLeftGfx[rotation] != NULL)
+            rotatePixels(beltLeftPixels, 16, 16, rotation,
+                         beltLeftGfx[rotation]);
 
-            int entry = (incoming + 2) & 3;
-            for (int y = 0; y < 16; y++)
-                for (int x = 0; x < 16; x++)
-                {
-                    int inArm = beltPixelInArm(x, y, entry);
-                    int outArm = beltPixelInArm(x, y, outgoing);
-                    u16 color = 0;
-
-                    if (inArm || outArm)
-                    {
-                        int edge = (inArm && (x == 4 || x == 11 ||
-                                              y == 4 || y == 11)) ||
-                                   (outArm && (x == 4 || x == 11 ||
-                                               y == 4 || y == 11));
-                        color = 0x8000 | (edge
-                            ? RGB15(5, 7, 9)
-                            : RGB15(22, 24, 25));
-
-                        /* Small moving-direction chevrons on the belt. */
-                        if ((outgoing == BELT_RIGHT && x >= 9 && x <= 12 &&
-                             (y == 5 || y == 7 || y == 9)) ||
-                            (outgoing == BELT_LEFT && x >= 3 && x <= 6 &&
-                             (y == 5 || y == 7 || y == 9)) ||
-                            (outgoing == BELT_DOWN && y >= 9 && y <= 12 &&
-                             (x == 5 || x == 7 || x == 9)) ||
-                            (outgoing == BELT_UP && y >= 3 && y <= 6 &&
-                             (x == 5 || x == 7 || x == 9)))
-                            color = 0x8000 | RGB15(31, 31, 31);
-                    }
-                    pixels[y * 16 + x] = color;
-                }
-        }
+        if (beltRightGfx[rotation] != NULL)
+            rotatePixels(beltRightPixels, 16, 16, rotation,
+                         beltRightGfx[rotation]);
+    }
 }
 
 static int shapePixelInside(
@@ -983,9 +939,16 @@ void renderFactory(const GameState *game)
             }
         }
 
-        if (incomingDirection >= 0 &&
-            beltCornerGfx[incomingDirection][rotation] != NULL)
-            gfx = beltCornerGfx[incomingDirection][rotation];
+        if (incomingDirection >= 0)
+        {
+            int turn = (rotation - incomingDirection + 4) & 3;
+
+            /* Original Shapez corner sprites: turn=1 right, turn=3 left. */
+            if (turn == 1 && beltRightGfx[incomingDirection] != NULL)
+                gfx = beltRightGfx[incomingDirection];
+            else if (turn == 3 && beltLeftGfx[incomingDirection] != NULL)
+                gfx = beltLeftGfx[incomingDirection];
+        }
 
         if (gfx == NULL)
             continue;
