@@ -362,6 +362,7 @@ static void prepareItemSprites(void)
 }
 
 /* Original Shapez left/right conveyor corner sprites, rotated for all travel directions. */
+/* Original Shapez turning belts use their own 14-frame animations. */
 static void prepareBeltCornerSprites(void)
 {
     for (int rotation = 0; rotation < 4; rotation++)
@@ -372,16 +373,15 @@ static void prepareBeltCornerSprites(void)
             &oamSub, SpriteSize_16x16, SpriteColorFormat_Bmp);
 
         if (beltLeftGfx[rotation] != NULL)
-            rotatePixels(beltLeftPixels, 16, 16, rotation,
+            rotatePixels(beltLeftFrames[0], 16, 16, rotation,
                          beltLeftGfx[rotation]);
 
         if (beltRightGfx[rotation] != NULL)
-            rotatePixels(beltRightPixels, 16, 16, rotation,
+            rotatePixels(beltRightFrames[0], 16, 16, rotation,
                          beltRightGfx[rotation]);
     }
 }
 
-/* Four small VRAM buffers display each animation frame in every direction. */
 static void prepareBeltAnimationSprites(void)
 {
     beltAnimationFrame = 0;
@@ -409,10 +409,19 @@ static void updateBeltAnimation(void)
         (beltAnimationFrame + 1) % BELT_ANIM_FRAME_COUNT;
 
     for (int rotation = 0; rotation < 4; rotation++)
+    {
         if (beltAnimatedGfx[rotation] != NULL)
-            rotatePixels(
-                beltForwardFrames[beltAnimationFrame],
+            rotatePixels(beltForwardFrames[beltAnimationFrame],
                 16, 16, rotation, beltAnimatedGfx[rotation]);
+
+        if (beltLeftGfx[rotation] != NULL)
+            rotatePixels(beltLeftFrames[beltAnimationFrame],
+                16, 16, rotation, beltLeftGfx[rotation]);
+
+        if (beltRightGfx[rotation] != NULL)
+            rotatePixels(beltRightFrames[beltAnimationFrame],
+                16, 16, rotation, beltRightGfx[rotation]);
+    }
 }
 
 static int shapePixelInside(
