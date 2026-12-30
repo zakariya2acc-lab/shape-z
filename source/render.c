@@ -5,6 +5,7 @@
 #include "render.h"
 #include "hub_sprite.h"
 #include "machine_sprites.h"
+#include "belt_sprites.h"
 #include "belt_simulation.h"
 #include "world.h"
 #include "hub.h"
@@ -62,7 +63,7 @@ typedef struct
 static const MachineImage machineImages[MACHINE_COUNT] =
 {
     { extractorPixels, EXTRACTOR_WIDTH, EXTRACTOR_HEIGHT },
-    { beltPixels, BELT_WIDTH, BELT_HEIGHT },
+    { beltForwardPixels, BELT_FORWARD_WIDTH, BELT_FORWARD_HEIGHT },
     { cutterPixels, CUTTER_WIDTH, CUTTER_HEIGHT },
     { rotaterPixels, ROTATER_WIDTH, ROTATER_HEIGHT },
     { painterPixels, PAINTER_WIDTH, PAINTER_HEIGHT },
