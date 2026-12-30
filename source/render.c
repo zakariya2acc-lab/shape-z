@@ -471,6 +471,20 @@ static u16 getOpaqueItemColor(int color)
 }
 
 /* Draw the actual four-quadrant shape and its visible stacked layers. */
+static u16 shadeItemColor(u16 color, int amount)
+{
+    int red = (color & 31) - amount;
+    int green = ((color >> 5) & 31) - amount;
+    int blue = ((color >> 10) & 31) - amount;
+
+    if (red < 0) red = 0;
+    if (green < 0) green = 0;
+    if (blue < 0) blue = 0;
+
+    return (u16)(0x8000 | RGB15(red, green, blue));
+}
+
+/* Draw readable, outlined Shapez pieces with their original quadrant layout. */
 static void renderItemPixels(const Item *item, u16 *pixels)
 {
     if (pixels == NULL)
@@ -485,13 +499,16 @@ static void renderItemPixels(const Item *item, u16 *pixels)
     if (item->type == ITEM_COLOR)
     {
         u16 color = getOpaqueItemColor((int)item->data.color);
+        u16 edge = shadeItemColor(color, 7);
         for (int y = 2; y <= 13; y++)
             for (int x = 2; x <= 13; x++)
             {
-                int dx = x - 7;
-                int dy = y - 7;
-                if (dx * dx + dy * dy <= 34)
-                    pixels[y * 16 + x] = color;
+                int dx = x * 2 - 15;
+                int dy = y * 2 - 15;
+                int distance = dx * dx + dy * dy;
+                if (distance <= 121)
+                    pixels[y * 16 + x] =
+                        distance >= 88 ? edge : color;
             }
         return;
     }
@@ -511,12 +528,20 @@ static void renderItemPixels(const Item *item, u16 *pixels)
                 if (part->shape == SHAPE_NONE)
                     continue;
 
-                if (shapePixelInsideItem(
+                if (!shapePixelInsideItem(
                     part->shape, x, y, layer))
-                {
-                    pixels[y * 16 + x] =
-                        getOpaqueItemColor(part->color);
-                }
+                    continue;
+
+                int edge = 0;
+                if (!shapePixelInsideItem(part->shape, x - 1, y, layer) ||
+                    !shapePixelInsideItem(part->shape, x + 1, y, layer) ||
+                    !shapePixelInsideItem(part->shape, x, y - 1, layer) ||
+                    !shapePixelInsideItem(part->shape, x, y + 1, layer))
+                    edge = 1;
+
+                u16 color = getOpaqueItemColor(part->color);
+                pixels[y * 16 + x] = edge
+                    ? shadeItemColor(color, 6) : color;
             }
     }
 }
