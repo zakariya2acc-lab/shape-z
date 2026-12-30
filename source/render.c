@@ -48,6 +48,9 @@ static u16 *previewGfx[MACHINE_COUNT][4];
 static u16 *itemGfx[ITEM_RENDER_CAPACITY];
 static u16 *beltLeftGfx[4];
 static u16 *beltRightGfx[4];
+static u16 *beltAnimatedGfx[4];
+static unsigned int beltAnimationTick;
+static unsigned int beltAnimationFrame;
 
 /* The world layer is static between camera moves. */
 static int cachedCameraX = -1;
@@ -376,6 +379,40 @@ static void prepareBeltCornerSprites(void)
             rotatePixels(beltRightPixels, 16, 16, rotation,
                          beltRightGfx[rotation]);
     }
+}
+
+/* Four small VRAM buffers display each animation frame in every direction. */
+static void prepareBeltAnimationSprites(void)
+{
+    beltAnimationFrame = 0;
+    beltAnimationTick = 0;
+
+    for (int rotation = 0; rotation < 4; rotation++)
+    {
+        beltAnimatedGfx[rotation] = oamAllocateGfx(
+            &oamSub, SpriteSize_16x16, SpriteColorFormat_Bmp);
+
+        if (beltAnimatedGfx[rotation] != NULL)
+            rotatePixels(beltForwardFrames[0], 16, 16, rotation,
+                         beltAnimatedGfx[rotation]);
+    }
+}
+
+static void updateBeltAnimation(void)
+{
+    beltAnimationTick++;
+    if (beltAnimationTick < 4)
+        return;
+
+    beltAnimationTick = 0;
+    beltAnimationFrame =
+        (beltAnimationFrame + 1) % BELT_ANIM_FRAME_COUNT;
+
+    for (int rotation = 0; rotation < 4; rotation++)
+        if (beltAnimatedGfx[rotation] != NULL)
+            rotatePixels(
+                beltForwardFrames[beltAnimationFrame],
+                16, 16, rotation, beltAnimatedGfx[rotation]);
 }
 
 static int shapePixelInside(
@@ -859,6 +896,7 @@ void renderInit(void)
     prepareMachineSprites();
     prepareItemSprites();
     prepareBeltCornerSprites();
+    prepareBeltAnimationSprites();
     prepareTrashSprite();
     prepareTunnelSprites();
 
@@ -988,7 +1026,7 @@ void renderFactory(const GameState *game)
             continue;
 
         int rotation = belt->direction & 3;
-        u16 *gfx = machineGfx[1][rotation];
+        u16 *gfx = beltAnimatedGfx[rotation];
 
         /*
          * Find the segment that actually turns into this tile.
@@ -1434,6 +1472,7 @@ void renderControls(const GameState *game)
 
 void renderUpdate(void)
 {
+    updateBeltAnimation();
     bgUpdate();
     oamUpdate(&oamMain);
     oamUpdate(&oamSub);
