@@ -40,7 +40,7 @@ static u16 *trashGfx;
 static u16 *trashPreviewGfx;
 static u16 *tunnelGfx[4];
 static u16 *tunnelPreviewGfx[4];
-static u16 *factoryMap;
+static u8 *factoryPixels;
 
 static u16 *machineGfx[MACHINE_COUNT][4];
 static u16 *previewGfx[MACHINE_COUNT][4];
@@ -627,71 +627,97 @@ static const Item *findRenderItem(
  * Each tile is selected from the world seed and
  * its absolute world coordinates.
  */
+static u8 worldPixelColor(const GameState *game, int pixelX, int pixelY)
+{
+    int worldX = game->world.camera.x - 8 + pixelX / 16;
+    int worldY = game->world.camera.y - 6 + pixelY / 16;
+    int localX = pixelX & 15;
+    int localY = pixelY & 15;
+
+    if (!worldIsInside(worldX, worldY))
+        return 0;
+
+    unsigned char resourceIndex = 0;
+    WorldResourceType resource =
+        worldGetResourceAt(&game->world, worldX, worldY, &resourceIndex);
+
+    if (resource == WORLD_RESOURCE_SHAPE)
+    {
+        int geometry = resourceIndex == 11
+            ? SHAPE_CIRCLE : (resourceIndex % 4) + 1;
+        int dx = localX - 7;
+        int dy = localY - 7;
+        int ax = dx < 0 ? -dx : dx;
+        int ay = dy < 0 ? -dy : dy;
+        int inside = 0;
+
+        if (geometry == SHAPE_CIRCLE)
+            inside = dx * dx + dy * dy <= 34;
+        else if (geometry == SHAPE_RECTANGLE)
+            inside = localX >= 3 && localX <= 12 &&
+                     localY >= 3 && localY <= 12;
+        else if (geometry == SHAPE_WINDMILL)
+            inside = (ax <= 2 && ay <= 6) || (ay <= 2 && ax <= 6);
+        else if (geometry == SHAPE_STAR)
+            inside = (ax + ay <= 9) &&
+                     (ax <= 3 || ay <= 3);
+
+        if (localX == 0 || localY == 0 ||
+            localX == 15 || localY == 15)
+            return 4;
+        return inside ? 15 : 3;
+    }
+
+    if (resource == WORLD_RESOURCE_COLOR)
+    {
+        ShapeColor color = COLOR_RED;
+        worldGetColorAt(&game->world, worldX, worldY, &color);
+        int colorIndex = (int)color - (int)COLOR_RED;
+        if (colorIndex < 0) colorIndex = 0;
+        if (colorIndex >= RESOURCE_COLOR_COUNT)
+            colorIndex = RESOURCE_COLOR_COUNT - 1;
+
+        if (localX == 0 || localY == 0 ||
+            localX == 15 || localY == 15)
+            return 4;
+        if (((localX + localY) & 7) == 0)
+            return 15;
+        return (u8)(8 + colorIndex);
+    }
+
+    unsigned char variant =
+        worldGetTileVariant(&game->world, worldX, worldY);
+    u8 base = 1;
+    switch (variant & 3)
+    {
+        case 0: base = 1; break;
+        case 1: base = 5; break;
+        case 2: base = 6; break;
+        default: base = 7; break;
+    }
+
+    if (localX == 0 || localY == 0)
+        return 2;
+    if (((localX * 5 + localY * 3 + worldX + worldY) % 37) == 0)
+        return 15;
+    return base;
+}
+
 static void updateWorldBackground(const GameState *game)
 {
-    if (game == NULL || factoryMap == NULL) return;
+    if (game == NULL || factoryPixels == NULL)
+        return;
 
     if (cachedCameraX == game->world.camera.x &&
         cachedCameraY == game->world.camera.y &&
         cachedWorldSeed == game->world.seed)
         return;
 
-    for (int y = 0; y < MAP_HEIGHT; y++)
-        for (int x = 0; x < MAP_WIDTH; x++)
-        {
-            /* Two 8x8 BG tiles make one 16x16 world cell. */
-            int worldX = game->world.camera.x - 8 + x / 2;
-            int worldY = game->world.camera.y - 6 + y / 2;
-            int tile = TILE_FLOOR;
-
-            if (worldIsInside(worldX, worldY))
-            {
-                WorldTileType type =
-                    worldGetTileType(&game->world, worldX, worldY);
-
-                if (type == WORLD_TILE_SHAPE_SOURCE)
-                {
-                    unsigned char resourceIndex = 0;
-                    worldGetResourceAt(
-                        &game->world, worldX, worldY, &resourceIndex);
-                    int shapeVariant = resourceIndex == 11
-                        ? 0
-                        : (resourceIndex % 12) % TILE_SHAPE_VARIANT_COUNT;
-                    tile = TILE_SHAPE_SOURCE +
-                           shapeVariant * TILE_SUBTILE_COUNT;
-                }
-                else if (type == WORLD_TILE_COLOR_SOURCE)
-                {
-                    ShapeColor resourceColor = COLOR_RED;
-                    if (worldGetColorAt(
-                        &game->world, worldX, worldY, &resourceColor))
-                    {
-                        int colorIndex =
-                            (int)resourceColor - (int)COLOR_RED;
-                        if (colorIndex < 0) colorIndex = 0;
-                        if (colorIndex >= RESOURCE_COLOR_COUNT)
-                            colorIndex = RESOURCE_COLOR_COUNT - 1;
-                        tile = TILE_COLOR_SOURCE +
-                               colorIndex * TILE_SUBTILE_COUNT;
-                    }
-                }
-                else
-                {
-                    unsigned char variant =
-                        worldGetTileVariant(&game->world, worldX, worldY);
-                    switch (variant)
-                    {
-                        case 0: tile = TILE_FLOOR; break;
-                        case 1: tile = TILE_GRID; break;
-                        case 2: tile = TILE_CORNER; break;
-                        default: tile = TILE_PLAIN; break;
-                    }
-                }
-            }
-
-            int quadrant = (x & 1) | ((y & 1) << 1);
-            factoryMap[y * MAP_WIDTH + x] = (u16)(tile + quadrant);
-        }
+    /* A direct 8-bit bitmap avoids the invisible tile-map failure seen on
+       some DS/DSi renderers and makes deposits readable at first launch. */
+    for (int y = 0; y < 256; y++)
+        for (int x = 0; x < 256; x++)
+            factoryPixels[y * 256 + x] = worldPixelColor(game, x, y);
 
     cachedCameraX = game->world.camera.x;
     cachedCameraY = game->world.camera.y;
@@ -701,7 +727,7 @@ static void updateWorldBackground(const GameState *game)
 void renderInit(void)
 {
     videoSetMode(MODE_0_2D);
-    videoSetModeSub(MODE_0_2D);
+    videoSetModeSub(MODE_5_2D);
 
     vramSetBankB(VRAM_B_MAIN_SPRITE);
     vramSetBankC(VRAM_C_SUB_BG);
@@ -713,77 +739,39 @@ void renderInit(void)
         SpriteSize_32x32,
         SpriteColorFormat_Bmp
     );
-    lastHubTargetCode[0] = '\0';
+    lastHubTargetCode[0] = '\\0';
 
     factoryBg = bgInitSub(
         2,
-        BgType_Text8bpp,
-        BgSize_T_256x256,
+        BgType_Bmp8,
+        BgSize_B8_256x256,
         0,
-        1
+        0
     );
+    bgSetPriority(factoryBg, 0);
+    factoryPixels = (u8 *)BG_GFX_SUB;
 
-    bgSetPriority(factoryBg, 3);
-
-    u8 *tiles = (u8 *)BG_TILE_RAM_SUB(1);
-    factoryMap = (u16 *)BG_MAP_RAM_SUB(0);
-
-    memset(tiles, 0, 64 * TILE_BYTES);
-    memset(factoryMap, 0, 2048);
-
-    for (int quadrant = 0; quadrant < TILE_SUBTILE_COUNT; quadrant++)
-    {
-        createTerrainTile(tiles, TILE_FLOOR + quadrant, quadrant, 0);
-        createTerrainTile(tiles, TILE_GRID + quadrant, quadrant, 1);
-        createTerrainTile(tiles, TILE_CORNER + quadrant, quadrant, 2);
-        createTerrainTile(tiles, TILE_PLAIN + quadrant, quadrant, 3);
-
-        for (int shapeVariant = 0;
-             shapeVariant < TILE_SHAPE_VARIANT_COUNT;
-             shapeVariant++)
-        {
-            createShapeResourceTile(
-                tiles,
-                TILE_SHAPE_SOURCE +
-                    shapeVariant * TILE_SUBTILE_COUNT + quadrant,
-                quadrant,
-                shapeVariant + 1);
-        }
-    }
-
-    /* Give each color deposit its own tile set and palette entry. */
     static const u16 resourcePalette[RESOURCE_COLOR_COUNT] = {
-        RGB15(31, 2, 2),    /* red */
-        RGB15(2, 31, 5),    /* green */
-        RGB15(3, 4, 31),    /* blue */
-        RGB15(31, 28, 1),   /* yellow */
-        RGB15(24, 3, 31),   /* purple */
-        RGB15(2, 27, 31),   /* cyan */
-        RGB15(31, 31, 31)   /* white */
+        RGB15(31, 2, 2),
+        RGB15(2, 31, 5),
+        RGB15(3, 4, 31),
+        RGB15(31, 28, 1),
+        RGB15(24, 3, 31),
+        RGB15(2, 27, 31),
+        RGB15(31, 31, 31)
     };
 
-    for (int color = 0; color < RESOURCE_COLOR_COUNT; color++)
-    {
-        int paletteIndex = 8 + color;
-        for (int quadrant = 0; quadrant < TILE_SUBTILE_COUNT; quadrant++)
-        {
-            createResourceTile(
-                tiles,
-                TILE_COLOR_SOURCE +
-                    color * TILE_SUBTILE_COUNT + quadrant,
-                paletteIndex,
-                quadrant);
-        }
-        BG_PALETTE_SUB[paletteIndex] = resourcePalette[color];
-    }
-
     BG_PALETTE_SUB[0] = RGB15(1, 2, 4);
-    BG_PALETTE_SUB[1] = RGB15(13, 15, 18);     /* neutral slate */
-    BG_PALETTE_SUB[2] = RGB15(20, 22, 26);    /* grid edges */
-    BG_PALETTE_SUB[3] = RGB15(31, 23, 3);     /* shape deposit gold */
-    BG_PALETTE_SUB[5] = RGB15(13, 19, 13);    /* visible green ground */
-    BG_PALETTE_SUB[6] = RGB15(22, 16, 9);    /* warm earth */
-    BG_PALETTE_SUB[7] = RGB15(17, 18, 18);   /* neutral dark stone */
+    BG_PALETTE_SUB[1] = RGB15(13, 17, 14);
+    BG_PALETTE_SUB[2] = RGB15(22, 24, 20);
+    BG_PALETTE_SUB[3] = RGB15(31, 23, 3);
+    BG_PALETTE_SUB[4] = RGB15(8, 9, 8);
+    BG_PALETTE_SUB[5] = RGB15(12, 22, 12);
+    BG_PALETTE_SUB[6] = RGB15(24, 17, 9);
+    BG_PALETTE_SUB[7] = RGB15(17, 19, 20);
+    for (int color = 0; color < RESOURCE_COLOR_COUNT; color++)
+        BG_PALETTE_SUB[8 + color] = resourcePalette[color];
+    BG_PALETTE_SUB[15] = RGB15(31, 31, 31);
 
     oamInit(
         &oamSub,
@@ -800,23 +788,10 @@ void renderInit(void)
     if (hubGfx != NULL)
     {
         memcpy(hubGfx, hubPixels, sizeof(hubPixels));
-
         oamSet(
-            &oamSub,
-            0,
-            96,
-            64,
-            0,
-            2,
-            SpriteSize_64x64,
-            SpriteColorFormat_Bmp,
-            hubGfx,
-            -1,
-            false,
-            false,
-            false,
-            false,
-            false
+            &oamSub, 0, 96, 64, 0, 2,
+            SpriteSize_64x64, SpriteColorFormat_Bmp,
+            hubGfx, -1, false, false, false, false, false
         );
     }
 
