@@ -103,13 +103,13 @@ def main():
     )
 
     with BELT_OUTPUT.open("w") as file:
-        file.write("#ifndef BELT_SPRITES_H\\n")
-        file.write("#define BELT_SPRITES_H\\n")
-        file.write("#include <nds.h>\\n\\n")
-        file.write("#define BELT_FORWARD_WIDTH 16\\n")
-        file.write("#define BELT_FORWARD_HEIGHT 16\\n\\n")
+        file.write("#ifndef BELT_SPRITES_H\n")
+        file.write("#define BELT_SPRITES_H\n")
+        file.write("#include <nds.h>\n\n")
+        file.write("#define BELT_FORWARD_WIDTH 16\n")
+        file.write("#define BELT_FORWARD_HEIGHT 16\n\n")
         write_array(file, "beltForwardPixels", belt)
-        file.write("#endif\\n")
+        file.write("#endif\n")
 
     print("Hub, machine and original straight-belt sprites converted successfully.")
 
