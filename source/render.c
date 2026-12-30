@@ -660,6 +660,7 @@ static void drawWorldCell(
             }
             else
             {
+                /* Broad, calm concrete tiles; avoid noisy checkerboard terrain. */
                 switch (floorVariant & 3)
                 {
                     case 0: color = 1; break;
@@ -667,11 +668,13 @@ static void drawWorldCell(
                     case 2: color = 6; break;
                     default: color = 7; break;
                 }
+
+                /* Fine tile seams match the original factory grid. */
                 if (localX == 0 || localY == 0)
                     color = 2;
-                else if (((localX * 5 + localY * 3 +
-                           worldX + worldY) % 37) == 0)
-                    color = 15;
+                else if ((localX == 8 && localY == 8) ||
+                         (localX == 7 && localY == 8))
+                    color = 4;
             }
 
             factoryPixels[(pixelBaseY + localY) * 256 +
@@ -742,14 +745,15 @@ void renderInit(void)
         RGB15(31, 31, 31)
     };
 
-    BG_PALETTE_SUB[0] = RGB15(1, 2, 4);
-    BG_PALETTE_SUB[1] = RGB15(13, 17, 14);
-    BG_PALETTE_SUB[2] = RGB15(22, 24, 20);
-    BG_PALETTE_SUB[3] = RGB15(31, 23, 3);
-    BG_PALETTE_SUB[4] = RGB15(8, 9, 8);
-    BG_PALETTE_SUB[5] = RGB15(12, 22, 12);
-    BG_PALETTE_SUB[6] = RGB15(24, 17, 9);
-    BG_PALETTE_SUB[7] = RGB15(17, 19, 20);
+    /* Shapez-style light factory ground: neutral concrete with a fine grid. */
+    BG_PALETTE_SUB[0] = RGB15(5, 6, 8);
+    BG_PALETTE_SUB[1] = RGB15(22, 23, 24);
+    BG_PALETTE_SUB[2] = RGB15(15, 16, 17);
+    BG_PALETTE_SUB[3] = RGB15(27, 24, 13);
+    BG_PALETTE_SUB[4] = RGB15(12, 13, 14);
+    BG_PALETTE_SUB[5] = RGB15(20, 21, 22);
+    BG_PALETTE_SUB[6] = RGB15(24, 24, 25);
+    BG_PALETTE_SUB[7] = RGB15(18, 19, 20);
     for (int color = 0; color < RESOURCE_COLOR_COUNT; color++)
         BG_PALETTE_SUB[8 + color] = resourcePalette[color];
     BG_PALETTE_SUB[15] = RGB15(31, 31, 31);
