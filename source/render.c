@@ -771,7 +771,8 @@ void renderInit(void)
         0,
         0
     );
-    bgSetPriority(factoryBg, 0);
+    /* Keep the factory bitmap behind machine and item OBJ sprites. */
+    bgSetPriority(factoryBg, 3);
     factoryPixels = (u8 *)BG_GFX_SUB;
 
     static const u16 resourcePalette[RESOURCE_COLOR_COUNT] = {
