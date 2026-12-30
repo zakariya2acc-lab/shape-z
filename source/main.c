@@ -719,8 +719,8 @@ int main(void)
                 "TRS", "TUN", "DEL", "MOV"
             };
 
-            printf(" SHAPEZ DSi  /  FACTORY\\n");
-            printf(" TOOLS: > SELECTED  - LOCKED\\n");
+            printf(" SHAPEZ DSi  /  FACTORY\n");
+            printf(" TOOLS: > SELECTED  - LOCKED\n");
             for (int row = 0; row < 3; row++)
             {
                 printf(" ");
@@ -733,25 +733,25 @@ int main(void)
                         marker = '-';
                     printf("%c%-3s ", marker, toolShort[index]);
                 }
-                printf("\\n");
+                printf("\n");
             }
-            printf(" TOOL: %-12s HUB:%02u\\n",
+            printf(" TOOL: %-12s HUB:%02u\n",
                 buildingNames[selected], gameGetHubLevel(&game));
-            printf(" ORDER: %.19s\\n",
+            printf(" ORDER: %.19s\n",
                 hubGetTargetName(game.hub.shapes_delivered));
             printf(" PROGRESS");
             printProgressBar(
                 hubGetTaskProgress(game.hub.shapes_delivered),
                 hubGetTaskGoal(game.hub.shapes_delivered));
-            printf("\\n");
-            printf(" DELIVER:%u REJECT:%u\\n",
+            printf("\n");
+            printf(" DELIVER:%u REJECT:%u\n",
                 game.hub.shapes_delivered, game.hub.items_rejected);
-            printf(" EXTRACT:%u SHAPE / %u COLOR\\n",
+            printf(" EXTRACT:%u SHAPE / %u COLOR\n",
                 game.shapes_extracted, game.colors_extracted);
-            printf(" MACHINES:%u BELTS:%u TOKENS:%u\\n",
+            printf(" MACHINES:%u BELTS:%u TOKENS:%u\n",
                 game.factory.building_count, game.belts.segment_count,
                 game.upgrade_tokens);
-            printf("------------------------\\n");
+            printf("------------------------\n");
 
             if (selected != TOOL_DELETE_INDEX &&
                 selected != TOOL_MOVE_INDEX &&
