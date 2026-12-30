@@ -1070,9 +1070,9 @@ void renderFactory(const GameState *game)
              */
             if (previousDirection == rotation)
                 hasStraightInput = 1;
-            else if (previousDirection == ((rotation + 1) & 3))
-                hasRightSideInput = 1;
             else if (previousDirection == ((rotation + 3) & 3))
+                hasRightSideInput = 1;
+            else if (previousDirection == ((rotation + 1) & 3))
                 hasLeftSideInput = 1;
         }
 
