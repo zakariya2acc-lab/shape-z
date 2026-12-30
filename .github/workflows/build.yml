@@ -40,6 +40,7 @@ jobs:
         run: |
           python3 tools/convert_sprites.py
           test -s source/hub_sprite.h
+          test -s source/belt_sprites.h
 
       - name: Build with BlocksDS
         run: |
