@@ -122,10 +122,10 @@ def main():
             )
             write_array(file, f"beltLeftPixels{frame}", pixels)
 
-        file.write("static const u16 *beltLeftFrames[BELT_ANIM_FRAME_COUNT] = {\\n")
+        file.write("static const u16 *beltLeftFrames[BELT_ANIM_FRAME_COUNT] = {\n")
         for frame in range(14):
-            file.write(f"    beltLeftPixels{frame},\\n")
-        file.write("};\\n\\n")
+            file.write(f"    beltLeftPixels{frame},\n")
+        file.write("};\n\n")
 
         for frame in range(14):
             pixels = convert_image(
@@ -133,10 +133,10 @@ def main():
             )
             write_array(file, f"beltRightPixels{frame}", pixels)
 
-        file.write("static const u16 *beltRightFrames[BELT_ANIM_FRAME_COUNT] = {\\n")
+        file.write("static const u16 *beltRightFrames[BELT_ANIM_FRAME_COUNT] = {\n")
         for frame in range(14):
-            file.write(f"    beltRightPixels{frame},\\n")
-        file.write("};\\n")
+            file.write(f"    beltRightPixels{frame},\n")
+        file.write("};\n")
         file.write("#endif\n")
 
     print("Hub, machine, straight-belt and turning-belt animation frames converted successfully.")
