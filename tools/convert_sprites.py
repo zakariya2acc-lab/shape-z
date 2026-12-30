@@ -116,13 +116,30 @@ def main():
             file.write(f"    beltForwardPixels{frame},\n")
         file.write("};\n\n")
 
-        belt_left = convert_image(BELT_SOURCE / "left_0.png", 16, 16)
-        belt_right = convert_image(BELT_SOURCE / "right_0.png", 16, 16)
-        write_array(file, "beltLeftPixels", belt_left)
-        write_array(file, "beltRightPixels", belt_right)
+        for frame in range(14):
+            pixels = convert_image(
+                BELT_SOURCE / f"left_{frame}.png", 16, 16
+            )
+            write_array(file, f"beltLeftPixels{frame}", pixels)
+
+        file.write("static const u16 *beltLeftFrames[BELT_ANIM_FRAME_COUNT] = {\\n")
+        for frame in range(14):
+            file.write(f"    beltLeftPixels{frame},\\n")
+        file.write("};\\n\\n")
+
+        for frame in range(14):
+            pixels = convert_image(
+                BELT_SOURCE / f"right_{frame}.png", 16, 16
+            )
+            write_array(file, f"beltRightPixels{frame}", pixels)
+
+        file.write("static const u16 *beltRightFrames[BELT_ANIM_FRAME_COUNT] = {\\n")
+        for frame in range(14):
+            file.write(f"    beltRightPixels{frame},\\n")
+        file.write("};\\n")
         file.write("#endif\n")
 
-    print("Hub, machine and all 14 original straight-belt frames converted successfully.")
+    print("Hub, machine, straight-belt and turning-belt animation frames converted successfully.")
 
 
 if __name__ == "__main__":
