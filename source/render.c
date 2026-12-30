@@ -627,80 +627,99 @@ static const Item *findRenderItem(
  * Each tile is selected from the world seed and
  * its absolute world coordinates.
  */
-static u8 worldPixelColor(const GameState *game, int pixelX, int pixelY)
+static void drawWorldCell(
+    const GameState *game,
+    int worldX,
+    int worldY,
+    int pixelBaseX,
+    int pixelBaseY
+)
 {
-    int worldX = game->world.camera.x - 8 + pixelX / 16;
-    int worldY = game->world.camera.y - 6 + pixelY / 16;
-    int localX = pixelX & 15;
-    int localY = pixelY & 15;
-
-    if (!worldIsInside(worldX, worldY))
-        return 0;
-
+    WorldResourceType resource = WORLD_RESOURCE_NONE;
     unsigned char resourceIndex = 0;
-    WorldResourceType resource =
-        worldGetResourceAt(&game->world, worldX, worldY, &resourceIndex);
+    if (worldIsInside(worldX, worldY))
+        resource = worldGetResourceAt(
+            &game->world, worldX, worldY, &resourceIndex);
 
+    int geometry = 0;
+    int colorIndex = 0;
+    unsigned char floorVariant = 0;
     if (resource == WORLD_RESOURCE_SHAPE)
-    {
-        int geometry = resourceIndex == 11
+        geometry = resourceIndex == 11
             ? SHAPE_CIRCLE : (resourceIndex % 4) + 1;
-        int dx = localX - 7;
-        int dy = localY - 7;
-        int ax = dx < 0 ? -dx : dx;
-        int ay = dy < 0 ? -dy : dy;
-        int inside = 0;
+    else if (resource == WORLD_RESOURCE_COLOR)
+        colorIndex = (int)resourceIndex - 12;
+    else if (worldIsInside(worldX, worldY))
+        floorVariant = worldGetTileVariant(
+            &game->world, worldX, worldY);
 
-        if (geometry == SHAPE_CIRCLE)
-            inside = dx * dx + dy * dy <= 34;
-        else if (geometry == SHAPE_RECTANGLE)
-            inside = localX >= 3 && localX <= 12 &&
-                     localY >= 3 && localY <= 12;
-        else if (geometry == SHAPE_WINDMILL)
-            inside = (ax <= 2 && ay <= 6) || (ay <= 2 && ax <= 6);
-        else if (geometry == SHAPE_STAR)
-            inside = (ax + ay <= 9) &&
-                     (ax <= 3 || ay <= 3);
+    for (int localY = 0; localY < 16; localY++)
+        for (int localX = 0; localX < 16; localX++)
+        {
+            u8 color = 0;
+            if (!worldIsInside(worldX, worldY))
+            {
+                color = 0;
+            }
+            else if (resource == WORLD_RESOURCE_SHAPE)
+            {
+                int dx = localX - 7;
+                int dy = localY - 7;
+                int ax = dx < 0 ? -dx : dx;
+                int ay = dy < 0 ? -dy : dy;
+                int inside = 0;
 
-        if (localX == 0 || localY == 0 ||
-            localX == 15 || localY == 15)
-            return 4;
-        return inside ? 15 : 3;
-    }
+                if (geometry == SHAPE_CIRCLE)
+                    inside = dx * dx + dy * dy <= 34;
+                else if (geometry == SHAPE_RECTANGLE)
+                    inside = localX >= 3 && localX <= 12 &&
+                             localY >= 3 && localY <= 12;
+                else if (geometry == SHAPE_WINDMILL)
+                    inside = (ax <= 2 && ay <= 6) ||
+                             (ay <= 2 && ax <= 6);
+                else if (geometry == SHAPE_STAR)
+                    inside = ax + ay <= 9 && (ax <= 3 || ay <= 3);
 
-    if (resource == WORLD_RESOURCE_COLOR)
-    {
-        ShapeColor color = COLOR_RED;
-        worldGetColorAt(&game->world, worldX, worldY, &color);
-        int colorIndex = (int)color - (int)COLOR_RED;
-        if (colorIndex < 0) colorIndex = 0;
-        if (colorIndex >= RESOURCE_COLOR_COUNT)
-            colorIndex = RESOURCE_COLOR_COUNT - 1;
+                if (localX == 0 || localY == 0 ||
+                    localX == 15 || localY == 15)
+                    color = 4;
+                else
+                    color = inside ? 15 : 3;
+            }
+            else if (resource == WORLD_RESOURCE_COLOR)
+            {
+                if (localX == 0 || localY == 0 ||
+                    localX == 15 || localY == 15)
+                    color = 4;
+                else if (((localX + localY) & 7) == 0)
+                    color = 15;
+                else
+                {
+                    if (colorIndex < 0) colorIndex = 0;
+                    if (colorIndex >= RESOURCE_COLOR_COUNT)
+                        colorIndex = RESOURCE_COLOR_COUNT - 1;
+                    color = (u8)(8 + colorIndex);
+                }
+            }
+            else
+            {
+                switch (floorVariant & 3)
+                {
+                    case 0: color = 1; break;
+                    case 1: color = 5; break;
+                    case 2: color = 6; break;
+                    default: color = 7; break;
+                }
+                if (localX == 0 || localY == 0)
+                    color = 2;
+                else if (((localX * 5 + localY * 3 +
+                           worldX + worldY) % 37) == 0)
+                    color = 15;
+            }
 
-        if (localX == 0 || localY == 0 ||
-            localX == 15 || localY == 15)
-            return 4;
-        if (((localX + localY) & 7) == 0)
-            return 15;
-        return (u8)(8 + colorIndex);
-    }
-
-    unsigned char variant =
-        worldGetTileVariant(&game->world, worldX, worldY);
-    u8 base = 1;
-    switch (variant & 3)
-    {
-        case 0: base = 1; break;
-        case 1: base = 5; break;
-        case 2: base = 6; break;
-        default: base = 7; break;
-    }
-
-    if (localX == 0 || localY == 0)
-        return 2;
-    if (((localX * 5 + localY * 3 + worldX + worldY) % 37) == 0)
-        return 15;
-    return base;
+            factoryPixels[(pixelBaseY + localY) * 256 +
+                          pixelBaseX + localX] = color;
+        }
 }
 
 static void updateWorldBackground(const GameState *game)
@@ -713,11 +732,15 @@ static void updateWorldBackground(const GameState *game)
         cachedWorldSeed == game->world.seed)
         return;
 
-    /* A direct 8-bit bitmap avoids the invisible tile-map failure seen on
-       some DS/DSi renderers and makes deposits readable at first launch. */
-    for (int y = 0; y < 256; y++)
-        for (int x = 0; x < 256; x++)
-            factoryPixels[y * 256 + x] = worldPixelColor(game, x, y);
+    for (int cellY = 0; cellY < 16; cellY++)
+        for (int cellX = 0; cellX < 16; cellX++)
+            drawWorldCell(
+                game,
+                game->world.camera.x - 8 + cellX,
+                game->world.camera.y - 6 + cellY,
+                cellX * 16,
+                cellY * 16
+            );
 
     cachedCameraX = game->world.camera.x;
     cachedCameraY = game->world.camera.y;
@@ -739,7 +762,7 @@ void renderInit(void)
         SpriteSize_32x32,
         SpriteColorFormat_Bmp
     );
-    lastHubTargetCode[0] = '\\0';
+    lastHubTargetCode[0] = '\0';
 
     factoryBg = bgInitSub(
         2,
@@ -869,7 +892,7 @@ static void drawHubTarget(const GameState *game)
 
 void renderFactory(const GameState *game)
 {
-    if (game == NULL || factoryMap == NULL)
+    if (game == NULL || factoryPixels == NULL)
         return;
 
     oamClear(
