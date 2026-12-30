@@ -94,24 +94,25 @@ def main():
 
         file.write("#endif\n")
 
-    # Use the first frame of the original Shapez straight conveyor.
-    # The 14-frame animation can be added later without changing the renderer.
-    belt = convert_image(
-        BELT_SOURCE / "forward_0.png",
-        16,
-        16
-    )
+    # Convert original Shapez straight and corner conveyor sprites.
+    belt_forward = convert_image(BELT_SOURCE / "forward_0.png", 16, 16)
+    belt_left = convert_image(BELT_SOURCE / "left_0.png", 16, 16)
+    belt_right = convert_image(BELT_SOURCE / "right_0.png", 16, 16)
 
     with BELT_OUTPUT.open("w") as file:
-        file.write("#ifndef BELT_SPRITES_H\n")
-        file.write("#define BELT_SPRITES_H\n")
-        file.write("#include <nds.h>\n\n")
-        file.write("#define BELT_FORWARD_WIDTH 16\n")
-        file.write("#define BELT_FORWARD_HEIGHT 16\n\n")
-        write_array(file, "beltForwardPixels", belt)
-        file.write("#endif\n")
+        file.write("#ifndef BELT_SPRITES_H\\n")
+        file.write("#define BELT_SPRITES_H\\n")
+        file.write("#include <nds.h>\\n\\n")
+        file.write("#define BELT_FORWARD_WIDTH 16\\n")
+        file.write("#define BELT_FORWARD_HEIGHT 16\\n")
+        file.write("#define BELT_CORNER_WIDTH 16\\n")
+        file.write("#define BELT_CORNER_HEIGHT 16\\n\\n")
+        write_array(file, "beltForwardPixels", belt_forward)
+        write_array(file, "beltLeftPixels", belt_left)
+        write_array(file, "beltRightPixels", belt_right)
+        file.write("#endif\\n")
 
-    print("Hub, machine and original straight-belt sprites converted successfully.")
+    print("Hub, machine and original straight/turning belt sprites converted successfully.")
 
 
 if __name__ == "__main__":
