@@ -637,26 +637,34 @@ static void drawWorldCell(
                 else if (geometry == SHAPE_STAR)
                     inside = ax + ay <= 9 && (ax <= 3 || ay <= 3);
 
+                /* Warm mineral bed with a clear, large shape emblem. */
                 if (localX == 0 || localY == 0 ||
                     localX == 15 || localY == 15)
                     color = 4;
+                else if (localX == 1 || localY == 1 ||
+                         localX == 14 || localY == 14)
+                    color = 3;
                 else
-                    color = inside ? 15 : 3;
+                    color = inside ? 15 : 5;
             }
             else if (resource == WORLD_RESOURCE_COLOR)
             {
+                /* Color deposits use a solid tint and a bright diagonal vein. */
+                if (colorIndex < 0) colorIndex = 0;
+                if (colorIndex >= RESOURCE_COLOR_COUNT)
+                    colorIndex = RESOURCE_COLOR_COUNT - 1;
+
                 if (localX == 0 || localY == 0 ||
                     localX == 15 || localY == 15)
                     color = 4;
-                else if (((localX + localY) & 7) == 0)
+                else if (localX == 1 || localY == 1 ||
+                         localX == 14 || localY == 14)
+                    color = 5;
+                else if (((localX + localY) % 9) == 0 ||
+                         (localX == 7 && localY >= 5 && localY <= 10))
                     color = 15;
                 else
-                {
-                    if (colorIndex < 0) colorIndex = 0;
-                    if (colorIndex >= RESOURCE_COLOR_COUNT)
-                        colorIndex = RESOURCE_COLOR_COUNT - 1;
                     color = (u8)(8 + colorIndex);
-                }
             }
             else
             {
