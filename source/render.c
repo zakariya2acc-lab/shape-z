@@ -67,7 +67,7 @@ typedef struct
 static const MachineImage machineImages[MACHINE_COUNT] =
 {
     { extractorPixels, EXTRACTOR_WIDTH, EXTRACTOR_HEIGHT },
-    { beltForwardPixels, BELT_FORWARD_WIDTH, BELT_FORWARD_HEIGHT },
+    { beltForwardPixels0, BELT_FORWARD_WIDTH, BELT_FORWARD_HEIGHT },
     { cutterPixels, CUTTER_WIDTH, CUTTER_HEIGHT },
     { rotaterPixels, ROTATER_WIDTH, ROTATER_HEIGHT },
     { painterPixels, PAINTER_WIDTH, PAINTER_HEIGHT },
